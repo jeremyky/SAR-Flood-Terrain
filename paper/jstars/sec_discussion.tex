@@ -1,0 +1,60 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Same-event and held-out-event evaluation}
+On Sen1Floods11's own split HAND adds little (+0.008 pooled IoU); on 79 external floods it helps clearly, so
+a practitioner choosing inputs from the standard benchmark would not see the gain. The two settings differ in
+more than whether the test events were seen in training: the external floods also differ in region, scenes
+and labelling, and with ten events, holding the tiles fixed (Table~S10) cannot show how much of the
+difference comes from the split itself. What the comparison supports is practical: test terrain priors on
+floods held out from training, where they are used.
+
+\subsection{What makes HAND useful}
+The model exploits spatially specific hydrological information in HAND (Section~\ref{sec:mechanism}). HAND is height relative to the local drainage
+network, which relief and slope approximate (they recover about half of its gain), and the trained model depends on HAND positioned to within a
+few hundred metres and on its detail at that scale. Where it helps is consistent with this: HAND removes false alarms on higher
+ground and on steep, shadowed slopes. Terrain priors say where water \emph{can} be; a permanent-water map says
+where it \emph{has been}, and with 159 training events it appears to teach the model to look for water only there. As a physics loss, by contrast, HAND adds little:
+trained models already satisfy the tested constraints (monotonicity is violated on at most 0.5\% of pixel
+pairs), and enforcing them removes violations that are not where the errors are; on new floods only the
+strongest monotonicity loss helps, suggestively and by about as much as a 20-m mask. A HAND mask helps only
+where a model predicts water on high ground, as SAR-only models do on new floods but not within
+Sen1Floods11; it cannot help below its threshold, where much of the input's flood gain lies (Table~S8).
+Here the prior helps most as an input, which carries information the SAR does not. Because that
+information is positional, terrain and radar must be co-registered, but Sentinel-1 GRD's nominal geolocation (about
+7\,m~\cite{s1iwgrd}) and HAND's 30-m cells are far below the 500-m shift that removes the event-level gain;
+orthorectification and resampling add error in steep terrain.
+
+\subsection{Practical recommendations}
+For a Sentinel-1 flood model trained on a small dataset such as Sen1Floods11, give it HAND as an input channel rather than only as a
+loss or a mask; take HAND from a global product such as ASF GLO-30 HAND resampled onto the SAR grid, since
+HAND displaced by about 700\,m or taken from another flood removes the event-level gain; where retraining is not
+possible, a HAND post-mask on an existing model recovers part of the gain; and evaluate on flood events held
+out from training, the setting in which the model will be used.
+
+\subsection{Where the gain fades or fails}
+\label{sec:limits}
+With 159 GEOID-Flood training events no flood-extent gain is detectable. The two endpoints fit the
+hypothesis that a model which has seen many floods learns from SAR alone which backscatter patterns are
+terrain artefacts, but they differ in dataset too, the pre-registered test of a decline in between was null,
+and with 20 GEOID-Flood events DEM and slope already recover most of HAND's gain (Table~S2); a pre-event
+image partly substitutes for terrain with few events (Table~S16). HAND fails on flat terrain where everything
+is near drainage (Somalia; EMSR419, whose extra false positives dominate the shared-activation loss), on
+water bodies the DEM drainage network misses (Fig.~\ref{fig:tiles}, bottom), and in mangroves. Neither
+remedy helps: gating HAND on flat tiles removes gains (Table~S6), and HAND
+dropout~\cite{neverova2016moddrop} shrinks the model toward SAR only (Table~S7). The losses sit in a few
+events that terrain statistics do not pick out in advance; a fix would need to know when the DEM's drainage
+network is wrong. In built-up areas the absolute IoU stays low even with HAND. Details are in the
+supplement.
+
+\subsection{Limitations}
+Besides the caveats stated with each result (one TerraMind architecture and fusion design; 3--5 seeds),
+GEOID-Flood labels are operational CEMS rapid-mapping products~\cite{joubertboitat2020cemsrm}, not drawn for a benchmark; their quality varies by
+activation, and we did not audit them, so some apparent false alarms may be unmapped water. Labels would
+favour HAND if their makers had removed water at high HAND, as the Global Flood Monitoring product
+does~\cite{gfm2025pdd,twele2016sentinel1}; but no test event shows a hard cut-off of labelled water at 5--20\,m
+HAND, GEOID-Flood labels place more water at high HAND than Sen1Floods11's hand labels (Table~S15), and the
+leave-one-event-out and Bolivia gains are measured on those hand labels, drawn from imagery alone. Of the 79
+test events, 50 are in Europe. The DEM baseline was trained relative to each 5.12-km chip's median; re-centring it at
+test time is only an approximation, and a DEM model trained with fixed windows might recover more. HAND inherits GLO-30's drainage-network errors, and we did not compare it with other
+terrain features such as distance to drainage, or HAND from other DEMs.

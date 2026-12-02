@@ -1,0 +1,25 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Given to a SAR flood-segmentation U-Net trained on the 11 Sen1Floods11 events as an extra input, height
+above nearest drainage improves water and flood mapping on 79 external CEMS activations and, under the
+benchmark's protocol, lets the model match U-Nets trained on 159 GEOID-Flood events. At the event level the
+gain is driven by correctly located, detailed terrain: a permanent-water map or, with the same training
+data, a larger pretrained model does not replace HAND, and relief replaces about half of it. As a post-processing mask HAND
+recovers part of the gain and as a physics loss little. On nine later floods the water gain replicates but
+the flood-extent gain is not resolved, and with 159 GEOID-Flood training events the flood-extent gain is not
+detectable; whether that reflects the number of training events or the dataset, and whether same-event
+splits understate the gain, remain open. For models trained on small flood datasets, HAND is a low-cost
+auxiliary input; test it on held-out floods.
+
+\section*{Data and Code Availability}
+All data are public: Sen1Floods11~\cite{bonafilia2020sen1floods11}, GEOID-Flood~\cite{geoidflood} (v1.0, CC BY
+4.0), Copernicus GLO-30~\cite{glo30dem}, ASF GLO-30 HAND~\cite{asfhand}, ESA WorldCover~\cite{zanaga2022worldcover}
+and JRC Global Surface Water~\cite{pekel2016gsw}. Code (MIT license), every SLURM submission and the report
+scripts are at \url{https://github.com/jeremyky/SAR-Flood-Terrain}; code, run outputs and checkpoints are
+archived at \href{https://doi.org/\zenododoi}{doi:\zenododoi}, from which every model comparison regenerates
+without the data or a GPU.
+
+\section*{Acknowledgment}
+The authors acknowledge Research Computing at the University of Virginia for providing computational
+resources and technical support that have contributed to the results reported in this publication.

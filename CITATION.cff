@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use this code, the run outputs or the checkpoints, please cite the paper."
+title: "SAR-Flood-Terrain: code for Height Above Nearest Drainage for Cross-Event Sentinel-1 Flood Mapping"
+authors:
+  - family-names: Ky
+    given-names: Jeremy
+    affiliation: University of Virginia
+  - family-names: Duong
+    given-names: Bao
+    affiliation: University of Virginia
+  - family-names: Nguyen
+    given-names: Rich
+    affiliation: University of Virginia
+license: MIT
+repository-code: "https://github.com/jeremyky/SAR-Flood-Terrain"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24725960
+    description: "Zenodo archive: code at the paper's commit, run outputs, checkpoints"
+keywords:
+  - flood mapping
+  - Sentinel-1
+  - SAR
+  - HAND
+  - terrain
+  - domain generalization
+preferred-citation:
+  type: article
+  title: "Height Above Nearest Drainage for Cross-Event Sentinel-1 Flood Mapping"
+  authors:
+    - family-names: Ky
+      given-names: Jeremy
+    - family-names: Duong
+      given-names: Bao
+    - family-names: Nguyen
+      given-names: Rich
+  year: 2026
+  notes: "Preprint; arXiv identifier to be added."

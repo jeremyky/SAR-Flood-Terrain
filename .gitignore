@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+runs/
+data/
+*.pt
+
+# generated submission bundles (scripts/make_arxiv.sh)
+paper/arxiv/
+paper/arxiv.tar.gz
+paper/jstars/*.pdf
+paper/jstars/*.aux
+paper/jstars/*.bbl
+paper/jstars/*.blg
+paper/jstars/*.log
+paper/arxiv_preview.pdf
+
+# Zenodo draft ids (scripts/zenodo_upload.sh)
+paper/zenodo_draft*.json

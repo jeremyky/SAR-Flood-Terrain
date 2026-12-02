@@ -1,0 +1,16 @@
+\begin{abstract}
+Sentinel-1 radar maps floods through cloud and at night, but a flood-mapping model always meets a flood it
+has never seen, and few floods are labelled. We test one free, global input for this setting: height above
+nearest drainage (HAND), how high each pixel sits above the nearest stream, given to a U-Net as an extra input. Trained on the 11 floods of Sen1Floods11 and tested on 79 new floods from the
+Copernicus Emergency Management Service, the model with HAND maps flooded area better on 57 of 77 and all
+water better on 68 of 79, by more than 0.1 intersection over union on 20. It finds water the radar misses
+and removes false alarms on hillsides, and under the benchmark's protocol it matches U-Nets trained on 159 of its floods. The gain needs correctly located terrain: at the event level HAND displaced by about
+700\,m or taken from another flood recovers none of it, and elevation and slope recover about half.
+HAND works best as an input, ahead of a post-processing mask or a training loss, and with the same training
+data the 7.8-million-parameter U-Net with HAND beats a fine-tuned 101-million-parameter foundation model
+without it. The gain has limits: on nine later floods only the water gain replicates, it is near zero on test tiles from Sen1Floods11's training floods, and models trained on 159 floods show no detectable flood-extent gain. For small training sets, HAND is a low-cost auxiliary input, best tested on held-out floods.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Domain generalization, flood mapping, height above nearest drainage, Sentinel-1, synthetic aperture radar.
+\end{IEEEkeywords}

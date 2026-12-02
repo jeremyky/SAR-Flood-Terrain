@@ -1,0 +1,348 @@
+\section{Results}
+\label{sec:results}
+
+Tables and figures marked S are supplementary.
+
+
+\subsection{Within Sen1Floods11, HAND provides a modest improvement as an input}
+\label{sec:loeo}
+
+We first hold out each of the 11 Sen1Floods11 events in turn (leave-one-event-out, LOEO; Table~S1). HAND as an input helps: +0.025
+\ci{+0.005}{+0.046} with 5 seeds (0.566 → 0.591; +0.018 with 3), improving 8 of 11 events, almost entirely
+in the 0--1\,m HAND band where 75--99\% of each event's flood lies. The one consistent loss is Somalia, flat
+and arid, where every pixel is within a few metres of drainage, so HAND provides limited discriminative information. The physics
+losses and the 15-m post-mask change held-out IoU by less than 0.007, because trained models already respect
+the constraints and rarely predict flood above 15\,m HAND (details with Table~S1).
+
+On Sen1Floods11's Bolivia hold-out, a single event absent from training, HAND adds +0.105 ± 0.074 pooled
+IoU (0.567 → 0.673; mean ± standard deviation over 5 seeds; per seed +0.008 to +0.179); on the official
+split, whose test tiles come from the training events, +0.008 ± 0.007 (0.671 → 0.679). Scoring the same 90
+official test tiles with the leave-one-event-out models that held each tile's event out (Table~S10) gives an event-mean gain of +0.001 with the event in training and
++0.017 with it held out, larger on 8 of 10 events; the difference, +0.016 \ci{−0.009}{+0.045}, is not
+resolved, as ten events cannot show whether a same-event split understates the gain. The next section tests
+on 79 external events.
+
+\subsection{On 79 new floods, HAND improves water and flood mapping}
+\label{sec:transfer}
+
+\begin{table}[t]
+\caption{Trained on all 11 Sen1Floods11 events (5 seeds), tested on GEOID-Flood test. Mean event IoU, SAR →
+SAR + HAND; paired Δ with two-way 95\% CI over seeds and events; Wilcoxon $p$ over events.}
+\label{tab:transfer}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Model & Labels & IoU & Δ (95\% CI) & $p$ & Improved \\
+\midrule
+U-Net & all water & 0.572 → 0.635 & +0.063 [+0.044, +0.085] & $<10^{-4}$ & 68/79 \\
+U-Net & flood only & 0.317 → 0.350 & +0.032 [+0.019, +0.048] & $<10^{-4}$ & 57/77 \\
+ResNet-34 & all water & 0.584 → 0.615 & +0.031 [+0.010, +0.054] & 0.001 & 49/79 \\
+ResNet-34 & flood only & 0.315 → 0.331 & +0.016 [−0.001, +0.033] & 0.02 & 48/77 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Trained on all 11 Sen1Floods11 events and tested on GEOID-Flood, HAND helps clearly
+(Table~\ref{tab:transfer}): mean event IoU rises from 0.572 to 0.635 for all water and from 0.317 to 0.350
+for flooded water, improving 68 of 79 and 57 of 77 events. HAND raises precision as well as recall (U-Net,
+all water: precision 0.738 → 0.794, recall 0.704 → 0.753). The ImageNet-pretrained ResNet-34 starts slightly
+higher for all water (0.584), but its HAND gain is smaller: clear for all water, unresolved for flooded
+water (CI reaching zero). With 79 events, per-event gains agree across backbones ($\rho = 0.79$ all water,
+0.69 flood only), unlike in LOEO ($\rho = 0.07$).
+
+\emph{Label timing.} CEMS labels are drawn from imagery that can be hours or days from the
+input scene. On the 27 floods whose labels were delineated within an hour of the input acquisition, the
+flood gain is +0.050 \ci{+0.019}{+0.086} (21 improved), against +0.028 and +0.017 for gaps of 1--24\,h and
+over a day (exploratory; Table~S19), so the gain does not come from predicting water the input could not show.
+
+\emph{Threshold-free scores.} On GEOID-Flood the best pooled threshold ranges from 0.35 to 0.92 over
+seeds, backbones and input sets, so a fixed threshold of 0.5 could favour one input set. From per-event
+probability histograms (200 bins), event-mean average precision rises from 0.744 to 0.801 (CIs over test
+events; all water, +0.057 \ci{+0.038}{+0.080}, 75/79 events) and from 0.456 to 0.499 (flooded only,
++0.043 \ci{+0.029}{+0.059}, 61/77). Pooled IoU at the best single threshold, chosen on the test set and
+so an upper bound for any recalibration applied to both models, rises from 0.679 to 0.749 and from 0.421
+to 0.492. For ResNet-34 the AP gains are +0.042 and +0.040 and best-threshold IoU +0.035 and
++0.047, all CIs above zero.
+
+\emph{GEOID-Flood protocol.} Under GEOID-Flood's own pre/post protocol (Section~\ref{sec:protocol}), the
+Sen1Floods11-trained U-Net scores a pooled \iouf{} of 0.390 ± 0.017 (SAR) and 0.465 ± 0.011 (+ HAND), Δ
++0.074 \ci{+0.035}{+0.121}; ResNet-34 goes from 0.401 to 0.422, +0.021 \ci{−0.013}{+0.058} (two-way CIs).
+Trained on about 380 chips from 11 events, the U-Net with HAND falls within the range GEOID-Flood reports
+for most single-image Sentinel-1 models trained on its 159 events (0.41--0.48), and matches our own
+GEOID-trained U-Net (0.469; Section~\ref{sec:geoid}). On the nine later floods held out in time (2026), the
+protocol gain is not resolved (pooled +0.003 \ci{−0.018}{+0.033}; event-mean +0.007 \ci{−0.017}{+0.024}, 7 of
+9 events improved), while the post-event all-water gain replicates (+0.026 \ci{+0.010}{+0.052}).
+
+\emph{Masks and losses on new floods.} Unlike in LOEO, the HAND post-mask helps the SAR-only model here
+(Table~S11): setting water above 5--20\,m HAND to dry raises event-mean IoU by +0.010 to
++0.015 for flooded water and +0.018 to +0.021 for all water, all CIs above zero: a third to a half of the
+input gain for flooded water, a third for all water and a tenth under the protocol (pooled +0.007 to +0.010
+against +0.074). The input does more than the mask: SAR + HAND
+beats SAR only with the best mask by +0.017 \ci{+0.005}{+0.032} for flooded water (exploratory, suggestive), and masking
+the HAND model adds at most +0.005. Of the four physics losses (3 seeds), only the strongest,
+monotonicity at a 30-m stride and weight 10, raises flooded-water IoU, by +0.009 \ci{+0.003}{+0.017} (53 of
+77 events): about as much as a 20-m mask and about a quarter of the input gain, with a lower bound in the range we
+call suggestive. Its all-water and protocol changes are not resolved (+0.002, +0.008); stride-1
+monotonicity costs 0.011 all-water IoU (Table~S11).
+
+
+\emph{Where it helps.} The all-water gain grows with terrain variation (Fig.~S2; Spearman $\rho$ +0.44
+with median HAND, +0.41 with median slope, +0.36 with relief, Benjamini--Hochberg-adjusted $p \le 0.008$)
+and falls with the event's water and wetland fraction; the flood-only trend is weak (median HAND $\rho =
++0.15$, adjusted $p = 0.39$). Of the 79 test events, 50 are in Europe; no difference in gain between Europe and elsewhere is detected
+(flood only: $p = 0.97$ U-Net, 0.42 ResNet-34), and resampling the 34--35 countries instead of the events
+leaves its CI essentially unchanged (seeds 0--2; supplement, with Table~S8). Pixel
+strata (descriptive, seeds 0--2; Table~S8) show where the gain occurs:
+for flooded water it is largest at 1--5\,m HAND (pooled +0.09) and smaller at 0--1\,m (+0.04), where most
+flood water lies, with false alarms on higher ground nearly gone (0.62\% → 0.02\% of pixels above 20\,m); on
+slopes steeper than 20\textdegree, where radar shadow and layover mimic water, all-water IoU rises from
+0.065 to 0.174. By land cover, the pooled flood gain is clear in tree cover, grassland, cropland, built-up and bare
+areas, and in mangroves (seven events) HAND lowers all-water IoU. Fig.~\ref{fig:tiles} shows two large gains, chosen to
+illustrate how HAND helps, and the main failure (Section~\ref{sec:limits}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_example_tiles.pdf}
+\caption{Example GEOID-Flood test tiles for the Sen1Floods11-trained U-Net (seed 0): SAR, HAND, label and
+the errors of the SAR-only and SAR + HAND models, on tiles chosen to illustrate (event-level results: Fig.~\ref{fig:overview}). Top:
+floodplain, where HAND recovers missed flood water; middle: mountain valley, where it recovers
+the missed river; bottom: failure on Swedish lakes that sit above the DEM's drainage network (tile EMSR280\_1-0). Rows show windows of
+different size (labelled; full 10.24-km tile in the top row), cropped to the labelled area; IoU is computed
+over the whole tile.}
+\label{fig:tiles}
+\end{figure*}
+
+\subsection{In transfer, HAND beats permanent water and, less clearly, relief}
+\label{sec:ablation}
+
+\begin{table}[t]
+\caption{Which terrain helps in the Sen1Floods11 → GEOID-Flood transfer (trained on 11
+events, 3 seeds; all 77/79 test events; two-way 95\% CIs).}
+\label{tab:transfer_ablation}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Comparison & Flood, event-mean Δ & All water, event-mean Δ & Protocol pooled Δ \\
+\midrule
+DEM + slope vs SAR & +0.008 [−0.011, +0.026] & +0.014 [−0.027, +0.048] & +0.044 [+0.010, +0.086] \\
+HAND vs DEM + slope & +0.024 [+0.005, +0.048] & +0.047 [+0.010, +0.099] & +0.028 [−0.004, +0.066] \\
+HAND + DEM + slope vs HAND & −0.004 [−0.012, +0.004] & −0.004 [−0.014, +0.006] & +0.002 [−0.008, +0.014] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Is the transfer gain specific to HAND, or would any terrain input do? We fixed this test before training:
+the same U-Net with DEM and slope instead of HAND, and with all three (Table~\ref{tab:transfer_ablation},
+Fig.~\ref{fig:overview}c). As registered, DEM and slope recover only about a quarter of HAND's event-mean flood gain
+(+0.008, CI including zero, against +0.032) and little of its all-water gain, and HAND beats them on both,
+clearly for all water (68 of 79 events) and, for flood extent, suggestively (CI lower bound +0.005; 55 of 77). Pooled
+over all pixels, which weights large events, DEM and slope recover three-fifths of the protocol gain
+(+0.044 of +0.072): relief alone helps on the largest floods. Adding DEM and slope to HAND yields no detectable improvement. None is resolved on the nine held-out
+2026 floods (Table~S18).
+
+\emph{DEM normalization.} The DEM enters relative to each tile's median, and GEOID-Flood tiles are twice as
+wide as the Sen1Floods11 chips the models were trained on, so the registered comparison sees a wider relief
+range at test time than in training. Re-scored with the DEM centred on training-sized 512-pixel windows
+(exploratory; Table~S19), DEM and slope recover about half of HAND's event-mean gain (flood +0.017
+\ci{−0.000}{+0.034}, all water +0.027), and HAND's remaining edge is not resolved for flood extent (+0.015
+\ci{−0.001}{+0.035}) and suggestive for all water (+0.033 \ci{+0.002}{+0.076}). HAND needs no such choice of
+window, but the registered quarter overstates its advantage over relief.
+
+This differs from GEOID-Flood training (Table~S2). Trained on 20 GEOID-Flood events, DEM and slope recover
+about two-thirds of HAND's flood gain (+0.021 vs.\ +0.032) and nine-tenths of its all-water gain, and HAND's
+edge over them (+0.009 to +0.018 at 20 events) is not significant; at 159 events none of the terrain inputs changes flood
+extent.
+
+\emph{Permanent water.} A JRC Global Surface Water~\cite{pekel2016gsw} permanent-water channel
+(occurrence ≥ 50\%, built identically for training and test; it reproduces Sen1Floods11's own JRC layer
+at IoU 0.91) gives a third of HAND's all-water gain in the transfer (CIs over test events: +0.020 \ci{+0.010}{+0.030}, 61/79)
+and slightly lowers flood IoU (−0.005 \ci{−0.009}{−0.001}, suggestive); HAND beats it on both (+0.041 all water,
++0.038 flood, CIs above zero). With GEOID-Flood training (Table~S2),
+JRC matches HAND's all-water gain at 20 events but explains none of the flood gain, and at 159 events it
+\emph{hurts} flood extent (−0.054 \ci{−0.089}{−0.024} event-mean, −0.078 pooled): pooled flood recall on
+unseen activations falls from 0.69 to 0.57 at unchanged precision (0.73 → 0.74). We read this as a shortcut:
+the model learns that water is where the map says water already is and misses new flood water, which a
+static water map invites and HAND, which marks where water \emph{could} collect, does not.
+
+\subsection{Correctly located, detailed HAND drives the gain}
+\label{sec:mechanism}
+
+\begin{table}[t]
+\caption{HAND gain over SAR only when the HAND input is perturbed (Sen1Floods11-trained
+U-Net, 3 seeds; all 77/79 GEOID-Flood test events; event-mean IoU, two-way 95\% CIs). Scored pixels are
+identical in every row.}
+\label{tab:mechanism}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+HAND given to the model & Flood, Δ vs SAR only & All water, Δ vs SAR only \\
+\midrule
+Correct HAND & +0.032 [+0.018, +0.050] & +0.061 [+0.040, +0.086] \\
+Shifted 100 m in x and y & +0.025 [+0.012, +0.041] & +0.031 [+0.012, +0.052] \\
+Shifted 500 m in x and y & +0.003 [−0.011, +0.018] & −0.003 [−0.019, +0.013] \\
+Blurred, $\sigma$ = 250 m & −0.001 [−0.015, +0.014] & −0.034 [−0.058, −0.010] \\
+Another event's HAND (test only) & −0.061 [−0.081, −0.041] & −0.122 [−0.151, −0.095] \\
+Another event's HAND (training and test) & −0.005 [−0.015, +0.006] & −0.001 [−0.021, +0.015] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Beating DEM and slope does not by itself show that the model uses what HAND says about the scene: the gain
+could come from normalization, regularization or an easy-to-learn extra channel. We therefore tested two hypotheses, that the model relies on the scene's own HAND and that the gain is not
+an extra-channel effect, with four test-time perturbations of the HAND input and one training control, all
+fixed before running them (Table~\ref{tab:mechanism}). Both were supported. With HAND from a tile of another event the trained model becomes much worse
+than SAR only (flood −0.061, all water −0.122), so it relies on HAND's content; shifted by 500\,m in both
+axes (about 700\,m), the event-level gain disappears (+0.003 flood, −0.003 all water). A model trained and tested with another
+event's HAND, which sees realistic HAND values that carry no information about the scene, gains nothing:
+the gain is not a side effect of having a terrain-like channel. A
+100-m misregistration keeps most of the flood gain (+0.025) but halves the all-water gain, and blurring
+away detail below about 250\,m removes the event-level gain, so the trained model depends on fine drainage
+structure (a model trained on blurred HAND might fare better; we did not test this). Pooled over all pixels,
+the 500-m shift keeps about two-thirds of the flood gain (+0.050 of +0.074; Table~S9), as large low-lying
+areas stay low after a shift. The event-level gain thus needs correctly located, detailed terrain, not just an extra
+channel; re-centred relief supplies about half (Section~\ref{sec:ablation}).
+
+\subsection{Trained on 11 events, a small U-Net with HAND beats a foundation model}
+\label{sec:fm}
+
+Does a large pretrained encoder make terrain redundant? We fine-tune TerraMind-1.0-base
+\cite{jakubik2025terramind} (an 85\,M-parameter vision-transformer encoder pretrained on
+TerraMesh~\cite{terramesh}, which includes Sentinel-1 GRD) with the U-Net decoder of the authors'
+Sen1Floods11 configuration in TerraTorch~\cite{terratorch} (encoder layers 2, 5, 8 and 11; 101\,M
+parameters in total, against 7.8\,M for our U-Net). VV and VH enter through the pretrained Sentinel-1 patch
+embedding, standardized with TerraMind's own statistics; HAND enters as an extra band whose patch weights
+start from random initialization, so the pretrained weights for VV and VH are unchanged. Each variant's
+learning rate was chosen from $10^{-5}$, $2\cdot10^{-5}$, $5\cdot10^{-5}$, $10^{-4}$ and $2\cdot10^{-4}$ by
+its mean Sen1Floods11 validation IoU over three seeds: $10^{-4}$ for both, narrowly ahead
+of $5\cdot10^{-5}$ (0.661 vs.\ 0.660 without HAND, 0.657 vs.\ 0.656 with). All other settings, data and
+step budgets equal the U-Net runs.
+
+\begin{table}[t]
+\caption{TerraMind ± HAND trained on the 11 Sen1Floods11 events (learning rate $10^{-4}$,
+selected on validation; 3 seeds; all 77/79 GEOID-Flood test events; two-way 95\% CIs). TM: TerraMind-1.0-base,
+fine-tuned. Every learning rate: Table~S12.}
+\label{tab:fm_s1}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Comparison & Flood, event-mean Δ & All water, event-mean Δ & Protocol pooled Δ \\
+\midrule
+TM + HAND − TM & +0.057 [+0.027, +0.089] & +0.073 [+0.030, +0.115] & +0.076 [+0.030, +0.125] \\
+TM − U-Net (SAR only) & −0.030 [−0.071, +0.014] & −0.015 [−0.070, +0.050] & +0.001 [−0.064, +0.079] \\
+U-Net + HAND − TM & +0.062 [+0.027, +0.100] & +0.075 [+0.024, +0.123] & +0.071 [+0.017, +0.126] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+In the main transfer setting (Table~\ref{tab:fm_s1}, Fig.~\ref{fig:overview}c), HAND helps TerraMind by
++0.057 \ci{+0.027}{+0.089} in flood event-mean IoU (68 of 77 events; the U-Net gains +0.032) and by +0.073
+for all water. Without HAND, TerraMind is no better than the plain U-Net, and the 7.8\,M-parameter U-Net with
+HAND beats it in all three measures (flood +0.062 \ci{+0.027}{+0.100}). The learning rate changes the size of
+TerraMind's HAND gain but not its sign or the ranking (Table~S12): at the four other rates TerraMind's flood HAND gain is smaller (+0.016 to +0.031)
+but positive, with a CI above zero at two, and the U-Net with HAND beats TerraMind without it at every rate
+and in every measure (flood +0.037 to +0.062). Trained on Sen1Floods11, pretraining does not replace terrain here; with GEOID-Flood training the U-Net's
+edge is not resolved at 20 events and gone at 159 (Table~S3), and other designs
+could change the ranking.
+
+With GEOID-Flood training (Table~S3, Fig.~S3), HAND helps TerraMind at 20 events about as much as the
+U-Net in flood IoU (+0.031 vs.\ +0.032; both CIs only just exclude zero) and not at 159. Our GEOID-trained
+TerraMind scores 0.491 under the protocol, slightly above GEOID-Flood's own TerraMind-B (0.478--0.479).
+
+
+\subsection{With 159 training events, HAND's flood-extent gain is not detectable}
+\label{sec:geoid}
+
+\begin{table*}[t]
+\caption{Trained on GEOID-Flood train (159 events, 8,712 tiles, 3 seeds). Event-mean and pooled IoU,
+SAR → SAR + HAND, with two-way 95\% CIs over seeds and test events.}
+\label{tab:geoid}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Test set & Events & Event-mean IoU & Δ (95\% CI) & Pooled IoU & Δ (95\% CI) \\
+\midrule
+GEOID test, unseen activations, all water & 39 & 0.625 → 0.648 & +0.023 [+0.004, +0.045] & 0.713 → 0.763 & +0.050 [+0.003, +0.118] \\
+GEOID test, unseen activations, flooded only & 38 & 0.381 → 0.380 & −0.001 [−0.019, +0.016] & 0.549 → 0.559 & +0.011 [−0.017, +0.037] \\
+GEOID test, shared activations, flooded only & 39 & 0.321 → 0.326 & +0.005 [−0.008, +0.024] & 0.468 → 0.438 & −0.030 [−0.059, −0.002] \\
+GEOID held-out 2026, flooded only & 9 & 0.488 → 0.481 & −0.008 [−0.022, +0.007] & 0.644 → 0.626 & −0.017 [−0.034, +0.014] \\
+Sen1Floods11 minus overlapping events & 8 & 0.512 → 0.530 & +0.018 [+0.007, +0.030]$^\dagger$ & 0.571 → 0.590 & \\
+\bottomrule
+\end{tabular}
+\\[2pt]\raggedright\footnotesize $^\dagger$CI resamples test events only.
+\end{table*}
+
+With GEOID-Flood training (159 events), the results differ (Table~\ref{tab:geoid}). This endpoint
+differs from the 11-event one in training data (GEOID-Flood rather than Sen1Floods11) and in test events
+(the 38/39 unseen activations rather than all 77/79), not only in the number of events. On those same 38
+activations the Sen1Floods11-trained U-Net gains +0.034 \ci{+0.017}{+0.054} in flood IoU (29 improved;
+exploratory, Table~S19), so the contrast is one of training data, not of test events; the learning curve
+below varies the event count within GEOID-Flood. On flood
+extent, HAND has no detectable effect on unseen activations on either metric (event-mean −0.001, pooled +0.011, both
+CIs include zero); threshold-free, flood AP is unchanged too (event-mean 0.000 \ci{−0.014}{+0.012}, CI over test events). On
+all water the gain is suggestive (+0.023 \ci{+0.004}{+0.045} event-mean, +0.050
+\ci{+0.003}{+0.118} pooled). On test activations that share AoIs with training, HAND \emph{lowers} pooled
+flood IoU (0.468 → 0.438) while event-mean IoU is unchanged; one event, EMSR419, dominates
+(Section~\ref{sec:limits}).
+
+Under the GEOID-Flood protocol our GEOID-trained U-Net scores \iouf{} 0.452 ± 0.005 (SAR) and 0.469 ±
+0.008 (+ HAND) on the 77 test events with flood, inside the 0.41--0.48 that GEOID-Flood reports for most
+single-image Sentinel-1 models, so our pipeline and baselines are comparable. HAND's protocol gain is
+small and suggestive, +0.017 \ci{+0.001}{+0.035} on all 77 events and +0.021 \ci{−0.001}{+0.043} on unseen activations,
+and it comes from better water detection in both images, which the pre-image subtraction turns into flood
+IoU, not from better flood delineation: the post-event map alone, scored against flood labels with
+permanent water as a false positive, changes by −0.009 \ci{−0.021}{−0.000} (suggestive). On
+the nine held-out 2026 events the protocol gain is −0.017 \ci{−0.039}{+0.018}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_learning_curve.pdf}
+\caption{IoU and HAND gain against the number of GEOID-Flood training events (unseen test activations,
+event-mean IoU). Top: mean over draws, band = range over draws. Bottom: HAND gain, two-way 95\% CIs.}
+\label{fig:curve}
+\end{figure}
+
+\begin{table}[t]
+\caption{HAND gain against the number of GEOID-Flood training events, flooded water only, 38 unseen test
+activations (5 draws; 159 events: 3 seeds). Two-way 95\% CIs.}
+\label{tab:curve}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Training events (tiles) & Event-mean Δ & Pooled IoU, SAR → + HAND & Pooled Δ \\
+\midrule
+10 (262–728) & +0.013 [−0.002, +0.028] & 0.490 → 0.529 & +0.039 [+0.008, +0.070] \\
+20 (651–1,759) & +0.032 [+0.004, +0.065] & 0.468 → 0.530 & +0.062 [+0.019, +0.111] \\
+40 (1,834–3,168) & +0.016 [−0.004, +0.038] & 0.513 → 0.561 & +0.048 [+0.015, +0.083] \\
+80 (3,387–4,827) & +0.002 [−0.008, +0.012] & 0.539 → 0.561 & +0.022 [−0.002, +0.052] \\
+159 (8,712) & −0.001 [−0.019, +0.016] & 0.549 → 0.559 & +0.011 [−0.017, +0.037] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Learning curve.} To see how the value of HAND depends on the number of training events, we train on
+random subsets of 10, 20, 40 and 80 GEOID-Flood training events (5 draws each; draw $k$ trained with seed
+$k$) and on the full 159, all with the same step budget (Fig.~\ref{fig:curve}, Table~\ref{tab:curve}).
+Exploratory, the flood-extent HAND gain looked largest at 20--40 events and gone by 159: at 20 events its
+CI only just excludes zero (+0.032 \ci{+0.004}{+0.065}), at 40 the pooled CI excludes zero but the
+event-mean one does not, and at 80 both include zero. Which events are in a small training set matters:
+at 20 events the per-draw flood gain ranges from −0.008 to +0.069. With HAND, 20 events approach the pooled
+flood IoU that SAR-only reaches with 80--159 (0.530 vs.\ 0.539--0.549). Trained instead for 30 epochs, as
+the 159-event models (Table~S13), the 10-, 20- and 40-event subsets gain at least as much
+(flood +0.024, +0.034, +0.023, CIs above zero, two only just), so these gains do not come from passing over
+small training sets hundreds of times.
+
+\emph{Confirmation test.} On three new equal-tiles draws (500 tiles) at each of 20, 40
+and 159 events, the contrast fixed in advance---mean HAND gain at 20 and 40 events minus the gain at 159, on
+the 38 unseen test events, one-sided Wilcoxon test over events---was +0.0025 \ci{−0.007}{+0.013}, $p = 0.37$,
+against +0.012 \ci{+0.004}{+0.019}, $p = 0.003$, on the exploratory draws that motivated it (details, an
+equal-tiles control and a post hoc average-precision version with Table~S4). We therefore do not claim a
+steady decline; the robust statements are the endpoints---a clear gain when training on 11 Sen1Floods11
+events and testing externally, and no detectable flood-extent gain with 159 events.

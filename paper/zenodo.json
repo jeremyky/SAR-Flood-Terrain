@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "upload_type": "dataset",
+    "title": "Height Above Nearest Drainage for Cross-Event Sentinel-1 Flood Mapping: code, run outputs and checkpoints",
+    "creators": [
+      {"name": "Ky, Jeremy", "affiliation": "University of Virginia"},
+      {"name": "Duong, Bao", "affiliation": "University of Virginia"},
+      {"name": "Nguyen, Rich", "affiliation": "University of Virginia"}
+    ],
+    "description": "<p>Everything needed to check or reuse the results of the paper without retraining (layout and instructions in README.md):</p><ol><li><b>Code</b> (code_&lt;commit&gt;.tar.gz, MIT): the repository at the commit the paper's numbers come from, with locked environments, SLURM jobs, REPRODUCE.md (every table and figure mapped to its command) and PREREGISTRATIONS.md.</li><li><b>Run outputs</b> (run_outputs.tar.gz): every run directory without weights (resolved training config, training history, validation metrics, per-tile confusion counts and probability histograms for every evaluation: Sen1Floods11 leave-one-event-out and official split, GEOID-Flood test and held-out 2026 events, GEOID-Flood pre/post protocol) and every report table the paper quotes.</li><li><b>Metadata</b> (metadata.tar.gz): split lists, land-cover fractions and GEOID-Flood tile catalogs that the report scripts read; no imagery. With 1-3 and the locked environment, every model comparison in the paper regenerates without downloading data or using a GPU; we checked this in a fresh environment with the original data hidden before upload.</li><li><b>Checkpoints</b> (four tars): every model behind a GEOID-Flood result: U-Net, ResNet-34 U-Net, change-detection U-Net and TerraMind-1.0-base, with and without terrain inputs, trained on the 11 Sen1Floods11 events or on GEOID-Flood subsets of 10-159 events. scripts/predict.py applies a checkpoint to a new Sentinel-1 scene with HAND.</li></ol><p>SHA-256 sums in SHA256SUMS. Input data are public and not redistributed (Sen1Floods11, GEOID-Flood, Copernicus GLO-30 DEM, ASF GLO-30 HAND, ESA WorldCover, JRC Global Surface Water); REPRODUCE.md rebuilds them.</p>",
+    "access_right": "open",
+    "license": "cc-by-4.0",
+    "version": "1.0",
+    "keywords": [
+      "flood mapping", "Sentinel-1", "SAR", "HAND", "terrain", "domain generalization",
+      "semantic segmentation", "GEOID-Flood", "Sen1Floods11", "TerraMind"
+    ],
+    "related_identifiers": [
+      {"identifier": "https://github.com/jeremyky/SAR-Flood-Terrain", "relation": "isSupplementTo", "resource_type": "software"}
+    ],
+    "notes": "Code is MIT-licensed (LICENSE inside the code archive); run outputs, reports, metadata and checkpoints are CC BY 4.0. TerraMind checkpoints are fine-tuned from IBM/ESA TerraMind-1.0-base (Apache-2.0); ResNet-34 encoders start from torchvision ImageNet weights (BSD-3-Clause). Derived from GEOID-Flood (CC BY 4.0) and the other public datasets listed above, which keep their own licenses.",
+    "prereserve_doi": true
+  }
+}

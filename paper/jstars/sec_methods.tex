@@ -1,0 +1,83 @@
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Models and inputs}
+The main model is a U-Net~\cite{ronneberger2015unet} with four levels, base width 32 and channel
+dropout 0.1 (7.8\,M parameters), trained from scratch. A ResNet-34 U-Net~\cite{he2016resnet} with
+ImageNet weights (segmentation-models-pytorch~\cite{iakubovskii2019smp}) is the second backbone.
+Section~\ref{sec:fm} adds a TerraMind foundation model and Table~S16 a change-detection
+U-Net. Inputs are scaled with fixed, data-independent transforms so that every event is treated
+identically: VV and VH backscatter are clipped to $[-30, 5]$\,dB, shifted by $+12.5$\,dB and divided by 7.5\,dB;
+HAND $h$ (metres) enters as $\log(1+h)/2$; the DEM enters as relief relative to the tile median (each 5.12-km chip in training, each 10.24-km tile in testing), divided
+by 50\,m and clipped to $\pm 3$; slope is divided by 15\textdegree. Pixels with any missing input are
+ignored in training and scoring.
+
+\subsection{Physics losses and post-processing}
+All models minimize binary cross-entropy plus Dice loss. Two optional terms encode HAND as a physical
+constraint on the output. The \emph{monotonicity} loss penalizes a pixel for being predicted wetter than
+a pixel that lies lower above drainage: for pixel pairs $(a,b)$ a fixed stride apart along rows and
+columns with $h_a - h_b \ge 1$\,m, it adds $\max(0, p_a - p_b - m)$ for predicted probabilities $p$ and
+margin $m$, averaged over qualifying pairs. The \emph{ceiling} loss penalizes flood predicted above
+15\,m HAND. As a post-processing baseline, predictions above a HAND threshold are set to dry (15\,m in
+leave-one-event-out; 5--20\,m on the transfer).
+
+\subsection{Training}
+We use AdamW~\cite{loshchilov2019adamw} (learning rate $10^{-3}$, weight decay $10^{-4}$) with a one-cycle
+schedule~\cite{smith2019superconvergence}, bf16 mixed precision, random flips and $90^\circ$ rotations,
+and select the checkpoint with the best validation IoU. Sen1Floods11 models train for 100 epochs on
+$256^2$ crops (batch 16) and validate on the official validation split or, for leave-one-event-out and
+all-event training, on 15\% of the training chips. GEOID-Flood models
+train on $512^2$ crops of the $1024^2$ tiles (batch 8) for a fixed budget of 32,670 steps---30 epochs of
+the full training set---whatever the training subset, so every subset size receives the same compute
+but smaller subsets are passed over more often (10 events: about 360--1,020 epochs; 20: 150--400; 80:
+55--78); Section~\ref{sec:geoid} also trains small subsets for 30 epochs. They validate on GEOID-Flood's
+validation split. Training is seeded; cuDNN kernels are not forced to be
+deterministic.
+
+\subsection{Evaluation}
+The flood event is the unit of analysis. For each event we sum confusion counts over its tiles and compute
+IoU of the water (or flood) class; \emph{event-mean} IoU averages these over events, weighting each event
+equally. \emph{Pooled} IoU sums confusion counts over all test events, GEOID-Flood's convention, and so
+weights events by their flooded area. The two can disagree when a few large events dominate.
+
+Variants are compared in pairs that share everything but the tested factor, including the seed (or the
+training draw, Section~\ref{sec:geoid}). For each event we average the paired difference over seeds or
+draws and report the mean over events with a 95\% confidence interval (CI). For multi-seed results
+(Sections~\ref{sec:transfer}--\ref{sec:geoid}) the CI is, unless stated otherwise, a two-way
+bootstrap~\cite{efron1993bootstrap,owen2007pigeonhole} that resamples both seeds or draws and test events (4,000--10,000
+resamples), which accounts for training variance as well as event variance, though with 3--5 seeds it
+understates seed variance somewhat; for pooled IoU the bootstrap
+resamples the same two factors and recomputes the pooled counts. Protocol pooled differences printed next to
+absolute \iouf{} values come from confusion counts averaged over seeds or draws and can differ slightly
+from the difference of those values; other pooled differences average per-seed differences. Average-precision CIs and the permanent-water (JRC) comparisons in the Sen1Floods11
+transfer resample test events only, as noted where they appear. Where indicated, we add a Wilcoxon signed-rank
+test~\cite{wilcoxon1945} over events. Correlations between per-event gains and event descriptors use
+Spearman's $\rho$ with Benjamini--Hochberg correction~\cite{benjamini1995fdr}.
+
+\emph{Multiple comparisons.} The study makes many paired comparisons, and apart from the correlations the
+CIs are not corrected for multiplicity. We therefore read a result as established only when its CI is
+well clear of zero; pre-registration fixes which comparisons are primary but does not correct for
+multiplicity. Differences whose CI only just excludes zero (bound within about 0.005 of it) are called
+suggestive, and the main conclusions do not rest on them. Holm-adjusting Wilcoxon $p$-values over the 16
+comparisons of registered family \#10 leaves every HAND mask and the strongest loss significant (adjusted
+$p \le 0.001$; exploratory, Table~S19); that test ignores seed variance, which the two-way bootstrap includes. The
+central transfer result ($p < 10^{-4}$ over 79 events) is far from this boundary.
+
+\emph{Assumptions.} The bootstrap treats test events as exchangeable; events from the same country may not
+be, so we also resample countries (Section~\ref{sec:transfer}); neither captures one storm flooding several
+countries. In the learning curve, draw $k$ is trained
+with seed $k$, so draw and initialization variance are confounded, and draws of one size share events: the
+CIs describe draw--seed variation, not independent datasets. A $t$-interval over the five draws, which treats
+draws as the only source of variance, includes zero at 20 events (+0.032 \ci{−0.009}{+0.073}; Table~S19).
+
+\emph{Analysis transparency.} To reduce post hoc analytical bias, 15 analysis plans were written down and
+committed to the project repository before their outcomes were computed; Table~S17 lists them with their
+timestamps and where each is reported. Other analyses are exploratory.
+
+\subsection{GEOID-Flood protocol}
+\label{sec:protocol}
+GEOID-Flood scores single-image models by running them on the pre- and the post-event image and calling
+flood what is water after but not before; permanent water counts as non-flood, and confusion counts are
+pooled over the test set. We reproduce this protocol (using the latest pre-event Sentinel-1 image per
+tile) and report \iouf{} under it alongside our own label modes. Our test set differs slightly from
+GEOID-Flood's (EMSR388 and EMSR853 excluded), so comparisons with their numbers are indicative.

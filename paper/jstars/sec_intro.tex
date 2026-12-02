@@ -1,0 +1,73 @@
+\section{Introduction}
+\IEEEPARstart{S}{ynthetic} aperture radar (SAR) maps floods through cloud and at night, which makes
+Sentinel-1 the workhorse of rapid flood mapping. Deep segmentation networks trained on labelled SAR
+scenes now reach high accuracy on standard benchmarks, but a rapid-mapping model is always applied to a
+flood it has not seen: a new river, a new landscape, a new season. Errors concentrate where backscatter
+is ambiguous---radar shadow and layover in hilly terrain, smooth dry sand and tarmac,
+wet soil, and vegetation over water---and which of these a model handles depends on its training
+floods.
+
+Terrain is the obvious physical prior. Water collects low and close to drainage, and elevation data are
+global, free and available before the flood: the Copernicus GLO-30 digital elevation model
+(DEM)~\cite{glo30dem} and the height above nearest drainage (HAND)~\cite{renno2008hand,nobre2011hand}
+derived from it~\cite{asfhand}. Physics-informed and physics-guided deep learning offers several ways to inject
+such a prior: as an extra input, as a loss that penalizes physically implausible outputs, or as a
+post-processing mask. Whether any of them helps on a \emph{new} flood is less clear than it may seem.
+Most published comparisons use random or official tile splits of a single dataset, so training and test
+tiles share flood events, and the comparison measures how well a model fits a known event rather than
+how well it transfers.
+
+We give HAND to a standard segmentation network as an extra input channel and test it on flood events the
+model has not seen, against the same network without HAND and against HAND
+as a loss or a mask. We treat the flood event as the unit of analysis throughout: we hold out whole events, score every event
+separately, and compare model variants with paired statistics over events and over training seeds or
+draws. Training on Sen1Floods11~\cite{bonafilia2020sen1floods11} and testing on 79 Copernicus Emergency
+Management Service (CEMS) activations from GEOID-Flood~\cite{geoidflood} gives a test set large enough to
+detect gains of a few points in intersection over union (IoU); training on subsets of GEOID-Flood's 159
+training events shows how HAND's value changes as more floods are labelled.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_overview.pdf}
+\caption{Models trained on the 11 Sen1Floods11 events, tested on new floods from GEOID-Flood. (a, b) Each dot
+is one flood: event IoU of the SAR-only U-Net (x) against the U-Net with HAND (y), mean over 5 seeds; dots
+above the diagonal are floods that HAND improves. (c) Gain over the SAR-only U-Net in event-mean flood IoU on
+77 floods (every row against the same SAR-only U-Net; TerraMind's own HAND gain is in Table~\ref{tab:fm_s1}), with two-way 95\% CIs over seeds and events (+ HAND: 5 seeds; other rows: 3; TerraMind at the
+learning rate selected on validation; †: DEM re-centred as in training).}
+\label{fig:overview}
+\end{figure*}
+
+Fig.~\ref{fig:overview} shows the result. On 79 new floods the U-Net with HAND maps water better on 68,
+by more than 0.1 IoU on 20, and flood extent better on 57 of 77. Fig.~\ref{fig:tiles} shows how: with HAND
+the model recovers flood water that the radar alone misses on floodplains, and drops false alarms where
+hillsides and radar shadow mimic water. Elevation and slope, the usual terrain inputs, recover about half of
+this.
+
+In practice, HAND is free, global and available before any flood, so a flood-mapping model trained on a
+small dataset such as Sen1Floods11 can add it at no cost, and terrain priors should be tested on floods held
+out from training, the setting in which they are used. Our contributions are:
+\begin{enumerate}
+\item \emph{Improved cross-event flood segmentation.} Trained on 11 floods, the
+U-Net with HAND gains +0.063 in mean event IoU for water and +0.032 for flooded water on new floods,
+raising both precision and recall; its flood gain is largest on floods labelled from the input scene itself. The gain holds without a classification threshold, under GEOID-Flood's
+own protocol and when resampling by country, and under that protocol the model matches U-Nets trained on
+GEOID-Flood's 159 training floods.
+\item \emph{Evidence that the gain needs correctly located terrain.} At the event level, shifting HAND by
+500\,m in each axis or blurring it at test time removes the gain, and a model trained with another flood's
+HAND gains nothing, so it is not a side effect of an extra input channel. Elevation and slope recover about
+half of it once the DEM is normalized as in training (a quarter as registered), and a permanent-water map
+none of the flood-extent gain.
+\item \emph{Guidance on how to use terrain.} As an input HAND does more than as a post-processing mask
+(a third to a half of its event-mean gain, a tenth under the protocol) or a training loss (about a quarter,
+suggestively), and with the same 11 training floods the 7.8\,M-parameter U-Net with HAND beats a fine-tuned
+TerraMind~\cite{jakubik2025terramind} (101\,M parameters with decoder) without it at every learning rate
+tried; HAND helps TerraMind too (flood IoU +0.016 to +0.057 across the five rates).
+\end{enumerate}
+
+The gain has limits. On Sen1Floods11's own test tiles, whose events are in training, it is +0.001 in
+event-mean IoU; models that held each tile's event out gain more on 8 of 10 events, but ten events cannot
+resolve the difference. On nine later floods held out in time, the all-water gain replicates but the
+flood-extent gain is not resolved. With 159 GEOID-Flood training floods the flood-extent gain is no longer
+detectable and the U-Net with HAND no longer beats TerraMind; this endpoint differs from the 11-flood one in
+dataset as well as event count, and pre-registered tests of a steady decline and of two remedies for
+failure cases were null.

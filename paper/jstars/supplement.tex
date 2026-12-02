@@ -1,0 +1,807 @@
+% Supplementary material for the JSTARS manuscript. Build: tectonic -X compile supplement.tex
+\documentclass[journal,onecolumn]{IEEEtran}
+\usepackage{iftex}
+\ifPDFTeX\usepackage[utf8]{inputenc}\fi
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,textcomp,graphicx,booktabs,array}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{newunicodechar}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{Δ}{\ensuremath{\Delta}}
+\newunicodechar{ρ}{\ensuremath{\rho}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{–}{--}
+\newunicodechar{—}{---}
+\graphicspath{{../../figures/}}
+\newcommand{\iouf}{IoU$_\text{flood}$}
+\newcommand{\ci}[2]{[#1,\,#2]}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\begin{document}
+\title{Supplementary Material for ``Height Above Nearest Drainage for Cross-Event Sentinel-1 Flood Mapping''}
+\author{Jeremy~Ky, Bao~Duong, and~Rich~Nguyen}
+\maketitle
+\sloppy
+
+All CIs are 95\%. Unless stated otherwise, multi-seed CIs are two-way bootstraps over seeds or training
+draws and test events. ``Unseen activations'' are GEOID-Flood test events whose activation does not
+appear in GEOID-Flood train. Every number is produced by the scripts listed in the repository's
+\texttt{REPRODUCE.md}.
+
+\section*{Leave-one-event-out on Sen1Floods11}
+
+\begin{table}[H]
+\caption{Leave-one-event-out on Sen1Floods11 (11 events, 3 seeds; 5 where noted). Mean held-out event
+IoU and paired difference to the SAR-only model, with 95\% CI over events; $p$: Wilcoxon signed-rank over
+events. The 5-seed SAR-only mean is 0.566; the ResNet-34 SAR-only mean is 0.584.}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Variant & IoU & Δ vs SAR only & $p$ & Improved \\
+\midrule
+SAR only (VV, VH) & 0.571 & & & \\
++ HAND input & 0.589 & +0.018 [−0.000, +0.035] & 0.12 & 8/11 \\
++ HAND input, 5 seeds & 0.591 & +0.025 [+0.005, +0.046] & 0.083 & 8/11 \\
++ HAND, DEM, slope inputs & 0.584 & +0.012 [−0.012, +0.033] & 0.21 & 8/11 \\
++ monotonicity loss & 0.569 & −0.002 [−0.010, +0.005] & 0.64 & 4/11 \\
++ ceiling loss & 0.571 & −0.001 [−0.010, +0.008] & 0.97 & 6/11 \\
++ HAND input + monotonicity & 0.588 & +0.017 [+0.000, +0.033] & 0.12 & 7/11 \\
++ monotonicity, 30-m stride, $w{=}1$ & 0.570 & −0.002 [−0.007, +0.004] & 0.47 & 4/11 \\
++ monotonicity, 30-m stride, $w{=}10$ & 0.571 & −0.001 [−0.006, +0.004] & 0.77 & 5/11 \\
++ HAND + mono.\ 30 m, $w{=}1$ (vs + HAND) & 0.596 & +0.006 [−0.002, +0.016] & 0.28 & 6/11 \\
++ HAND + mono.\ 30 m, $w{=}10$ (vs + HAND) & 0.595 & +0.006 [−0.004, +0.014] & 0.054 & 9/11 \\
+ResNet-34: + HAND input & 0.600 & +0.017 [−0.001, +0.032] & 0.12 & 8/11 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+With 11 events, which events gain is not reproducible across backbones (Spearman $\rho = 0.07$ between
+the U-Net and ResNet-34 per-event gains). \emph{Why the losses do not engage.} Without any physics loss, trained models violate HAND monotonicity on
+only 0.2--0.5\% of pixel pairs, and the 15-m HAND post-mask changes held-out IoU by less than 0.003, because
+these models rarely predict flood above 15\,m HAND. Between 10-m neighbours of
+the resampled 30-m HAND only 9\% of pixel pairs differ by at least 1\,m and the monotonicity term stays near
+$3\cdot10^{-4}$; comparing pixels one HAND cell apart (27\% qualify), with no margin and weight 1 or 10, the
+loss engages and halves the violation rate at weight 10 (SAR + HAND 0.0022 → 0.0011), yet held-out IoU does
+not move (−0.001 \ci{−0.006}{+0.004}).
+
+\section*{Terrain and permanent-water ablation with GEOID-Flood training}
+
+\begin{table}[H]
+\caption{Terrain and permanent-water ablation with GEOID-Flood training (unseen activations; 20 events: 5
+draws, 159 events: 3 seeds). Paired Δ with two-way 95\% CIs.}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Comparison & Training events & Flood, event-mean Δ & Flood, pooled Δ & All water, event-mean Δ \\
+\midrule
+DEM + slope vs SAR & 20 & +0.021 [+0.002, +0.044] & +0.046 [+0.016, +0.078] & +0.064 [+0.024, +0.110] \\
+HAND vs SAR & 20 & +0.032 [+0.004, +0.065] & +0.062 [+0.019, +0.111] & +0.072 [+0.026, +0.124] \\
+HAND + DEM + slope vs SAR & 20 & +0.027 [+0.000, +0.058] & +0.060 [+0.019, +0.099] & +0.076 [+0.030, +0.129] \\
+HAND vs DEM + slope & 20 & +0.011 [−0.005, +0.032] & +0.015 [−0.021, +0.049] & +0.009 [−0.011, +0.029] \\
+DEM + slope vs SAR & 159 & −0.010 [−0.027, +0.007] & −0.003 [−0.035, +0.026] & +0.017 [−0.005, +0.038] \\
+HAND vs SAR & 159 & −0.001 [−0.019, +0.016] & +0.011 [−0.017, +0.037] & +0.023 [+0.004, +0.045] \\
+HAND + DEM + slope vs SAR & 159 & +0.003 [−0.015, +0.020] & +0.014 [−0.014, +0.037] & +0.031 [+0.011, +0.054] \\
+HAND vs DEM + slope & 159 & +0.009 [−0.013, +0.034] & +0.014 [−0.017, +0.051] & +0.007 [−0.008, +0.027] \\
+\midrule
+JRC vs SAR & 20 & −0.007 [−0.045, +0.024] & +0.001 [−0.059, +0.040] & +0.072 [+0.005, +0.154] \\
+HAND vs JRC & 20 & +0.039 [+0.010, +0.072] & +0.061 [+0.015, +0.113] & +0.000 [−0.044, +0.041] \\
+HAND + JRC vs HAND & 20 & −0.013 [−0.033, +0.003] & −0.013 [−0.043, +0.014] & +0.024 [−0.005, +0.062] \\
+JRC vs SAR & 159 & −0.054 [−0.089, −0.024] & −0.078 [−0.132, −0.033] & −0.003 [−0.034, +0.028] \\
+HAND vs JRC & 159 & +0.052 [+0.020, +0.089] & +0.088 [+0.043, +0.140] & +0.027 [−0.005, +0.060] \\
+HAND + JRC vs HAND & 159 & −0.012 [−0.031, +0.001] & −0.013 [−0.029, +0.000] & +0.006 [−0.012, +0.025] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+HAND's edge over DEM and slope with GEOID-Flood training is not significant under the two-way bootstrap;
+with test events alone resampled, the 20-event flood CI, \ci{+0.001}{+0.022}, just excludes zero. Adding
+DEM and slope to HAND adds nothing (flood −0.005 \ci{−0.015}{+0.005} at 20 events). In the Sen1Floods11
+transfer, adding the JRC layer to HAND changes little (CIs over test events: +0.007 \ci{+0.002}{+0.014} all water; −0.002
+\ci{−0.005}{+0.002} flood).
+
+\section*{TerraMind with GEOID-Flood training}
+
+\begin{table}[H]
+\caption{TerraMind (TM) and U-Net, ± HAND, with GEOID-Flood training (unseen activations, event-mean IoU,
+two-way 95\% CIs; number of improved events where given). TM learning rate $5\cdot10^{-5}$, chosen on the
+validation IoU of one 20-event draw.}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Comparison & Labels & 20 events (5 draws) & 159 events (3 seeds) \\
+\midrule
+TM + HAND − TM & flood & +0.031 [+0.001, +0.072], 34/38 & +0.002 [−0.015, +0.027] \\
+TM + HAND − TM & all water & +0.049 [+0.006, +0.106], 36/39 & +0.005 [−0.017, +0.032] \\
+U-Net + HAND − U-Net & flood & +0.032 [+0.004, +0.065] & −0.001 [−0.019, +0.016] \\
+TM − U-Net (SAR only) & flood & +0.016 [−0.007, +0.042] & +0.005 [−0.011, +0.019] \\
+TM − U-Net (SAR only) & all water & +0.052 [+0.008, +0.109] & +0.019 [+0.002, +0.038] \\
+U-Net + HAND − TM & flood & +0.016 [−0.007, +0.045] & −0.006 [−0.030, +0.020] \\
+U-Net + HAND − TM & all water & +0.020 [−0.012, +0.059] & +0.005 [−0.022, +0.032] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+At 159 events TerraMind loses the all-water HAND gain the U-Net keeps (+0.005 vs.\ +0.023). Under the
+GEOID-Flood protocol (pooled \iouf{}, unseen activations): at 20 events TerraMind goes from 0.443 to 0.480
+with HAND (+0.040 \ci{+0.011}{+0.070}; held-out 2026 events +0.037 \ci{+0.003}{+0.080}); TerraMind alone
+vs.\ U-Net alone +0.060 \ci{+0.005}{+0.112}, and the U-Net with HAND (0.448) is close to TerraMind alone. At 159
+events: 0.517 → 0.519, +0.001 \ci{−0.024}{+0.029} (held-out +0.013 \ci{−0.008}{+0.029}); TerraMind alone
+beats the U-Net, +0.042 \ci{+0.011}{+0.071}.
+
+\section*{Learning curve, equal-tiles control and the confirmation test}
+
+\emph{Events, not tiles.} A control cuts every subset to exactly 500 tiles spread evenly over its events
+(3 draws; Table~S4, Fig.~S1): 500 tiles from all 159 events match all 8,712 for the SAR-only model (flood
+event-mean 0.381 vs.\ 0.381), so at this step budget extra tiles from the same events add nothing, though
+this does not isolate event diversity as a cause. Over the 38 exploratory draws, SAR-only IoU rises with
+each doubling of events (flood +0.007 \ci{+0.001}{+0.015}, suggestive), not with more tiles
+(Table~S5).
+
+\begin{table}[H]
+\caption{HAND gain against the number of training events with every subset cut to 500 tiles (flooded water
+only, 38 unseen test activations, 3 exploratory draws). Two-way 95\% CIs.}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Training events & Event-mean IoU, SAR → + HAND & Δ (95\% CI) & Pooled IoU, SAR → + HAND & Δ (95\% CI) \\
+\midrule
+10 & 0.380 → 0.366 & −0.014 [−0.043, +0.007] & 0.530 → 0.527 & −0.003 [−0.057, +0.040] \\
+20 & 0.364 → 0.376 & +0.012 [+0.001, +0.025] & 0.511 → 0.549 & +0.038 [+0.009, +0.072] \\
+40 & 0.359 → 0.370 & +0.011 [−0.013, +0.037] & 0.495 → 0.531 & +0.037 [−0.011, +0.094] \\
+80 & 0.367 → 0.377 & +0.010 [−0.007, +0.026] & 0.514 → 0.546 & +0.031 [−0.001, +0.068] \\
+159 & 0.381 → 0.381 & +0.000 [−0.012, +0.012] & 0.536 → 0.555 & +0.019 [−0.009, +0.052] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_tile_control.pdf}
+\caption{As the main learning-curve figure, with every training subset cut to 500 tiles spread evenly over
+its events (3 exploratory draws).}
+\end{figure}
+
+\begin{table}[H]
+\caption{Event-mean IoU regressed on $\log_2$ events and $\log_2$ tiles over all 38 exploratory training
+draws (unseen activations; two-way 95\% CIs).}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Outcome & Labels & Per doubling of events & Per doubling of tiles \\
+\midrule
+SAR-only IoU & flood & +0.007 [+0.001, +0.015] & −0.001 [−0.006, +0.004] \\
+SAR-only IoU & all water & +0.014 [+0.004, +0.027] & −0.004 [−0.014, +0.003] \\
+SAR + HAND IoU & flood & +0.004 [−0.001, +0.009] & +0.001 [−0.003, +0.004] \\
+SAR + HAND IoU & all water & +0.009 [+0.003, +0.016] & −0.002 [−0.007, +0.001] \\
+HAND gain & flood & −0.003 [−0.010, +0.003] & +0.001 [−0.003, +0.007] \\
+HAND gain & all water & −0.005 [−0.015, +0.003] & +0.002 [−0.004, +0.009] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Learning curve, all water} (unseen activations, 39 events; event-mean Δ, then pooled Δ): 10 events
++0.050 \ci{+0.021}{+0.092}, +0.074 \ci{+0.028}{+0.148}; 20: +0.072 \ci{+0.026}{+0.124}, +0.101
+\ci{+0.029}{+0.189}; 40: +0.044 \ci{+0.015}{+0.076}, +0.064 \ci{+0.019}{+0.132}; 80: +0.026
+\ci{+0.008}{+0.047}, +0.048 \ci{+0.007}{+0.106}; 159: +0.023 \ci{+0.004}{+0.045}, +0.050
+\ci{+0.003}{+0.118}. A linear fit of the gain on log events is not significant, because the gain rises
+from 10 to 20 events and then falls. Threshold-free, event-mean flood AP gains on the exploratory draws are
++0.028 \ci{+0.015}{+0.041} at 20 events, +0.023 \ci{+0.009}{+0.039} at 40 and 0.000 \ci{−0.014}{+0.012} at
+159 (CIs over test events only).
+
+\emph{Confirmation test.} The contrast CIs resample test events, with the contrast averaged over draws.
+All water: gains +0.035, +0.018 and +0.020 at 20, 40 and 159 events, contrast +0.007 \ci{−0.005}{+0.019},
+$p = 0.37$. Secondary analysis on all test events, including those sharing activations with training:
+flood +0.006 \ci{−0.000}{+0.013}, $p = 0.043$; all water +0.010 \ci{+0.001}{+0.018}, $p = 0.091$. Post hoc
+AP version on the confirmation draws: flood gains +0.017, +0.000 and +0.004, contrast +0.004
+\ci{−0.006}{+0.018}, $p = 0.49$; all water $p = 0.75$. Per-draw gains of the 40- and 159-event
+confirmation draws were seen before the analysis ran, but the test was fixed and committed beforehand.
+
+\emph{159 events, more detail.} All-water event-mean AP on unseen activations rises by (CI over test events) +0.011
+\ci{+0.001}{+0.022}; flood AP pooled 0.730 → 0.732. Change detection with the pre-event image: on the
+held-out 2026 events HAND gives +0.021 \ci{−0.004}{+0.053} at 159 events (single image −0.017), and +0.006
+(change detection) vs.\ +0.016 (single image) at 20 events, all CIs including zero.
+
+\section*{Failure cases}
+
+HAND fails in two ways. On flat ground where every pixel is near drainage it pushes the model toward flood
+everywhere: Somalia in LOEO, and EMSR419 (Iran, January 2020) with GEOID-Flood training, whose tiles have a
+median HAND of 0.44\,m (5.8\,m over the test set) and which contributes 1.37\,M of the 1.56\,M extra
+false-positive pixels on shared activations. And it suppresses water bodies the DEM drainage network
+misses: on a Swedish tile (EMSR280\_1-0; Fig.~2 of the paper, bottom, shows seed 0) HAND suppresses lakes above the
+network (tile IoU 0.61 → 0.30, 3-seed mean), although over the whole Swedish event (113 tiles) HAND still helps (0.548 →
+0.663).
+
+\section*{Relief gate}
+
+For the first failure we fixed a rule before computing any outcome: tiles whose
+90th-percentile HAND is below 2\,m (5\% of test tiles, in 28 of 80 events) take the SAR-only model's
+prediction from the same seed or draw. The primary outcome, pooled protocol \iouf{} on unseen activations,
+does not improve (−0.016 at 20 events, −0.003 at 159, CIs including zero; Table~S6); on all 77 test events
+at 20 training events the gate lowers it (−0.012), and gating more tiles costs more (exploratory, 5\,m:
+−0.022). HAND helps on flat tiles on average; the failure is concentrated in a few events.
+
+\begin{table}[H]
+\caption{Relief gate (pre-registered \#2): gated minus ungated HAND model, \iouf{} under the GEOID-Flood protocol, unseen
+activations, two-way 95\% CIs.}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Training events & Pooled & Event-mean \\
+\midrule
+20 (5 draws) & −0.016 [−0.047, +0.001] & −0.002 [−0.005, +0.000] \\
+159 (3 seeds) & −0.003 [−0.007, +0.001] & −0.002 [−0.006, +0.000] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+131 of 2,635 test tiles are flat (36 on unseen activations). On the held-out 2026 events the gate changes
+pooled \iouf{} by 0.000 (20 events) and +0.003 (159), CIs including zero. The change-detection and TerraMind
+pairs behave the same (all CIs include zero; $|\Delta| \le 0.008$ except change detection at 20 events,
+pooled −0.013 \ci{−0.055}{+0.012}). Exploratory thresholds, unseen pooled at 20 events: 1\,m −0.015, 2\,m
+−0.016, 5\,m −0.022 \ci{−0.052}{−0.002}. The gate recovers part of the EMSR419 loss when the post-event map
+alone is scored (159 events, shared activations, flood labels: pooled Δ vs.\ SAR only −0.030 → −0.012), but
+that event motivated the rule, and under the protocol the gate lowers pooled IoU on the same events (−0.008
+\ci{−0.023}{−0.000}).
+
+\section*{HAND dropout}
+
+For the second failure we fixed modality dropout~\cite{neverova2016moddrop} before
+training (Table~S7): the HAND channel of a random 50\% of training tiles is replaced by −1, and HAND is
+always present at test time. On the test events it raises no mean gain by more than +0.001 (held-out events: text below Table~S7); with 11
+training events it removes
+a quarter to two-fifths of HAND's gain (flood −0.008, all water −0.020), and at 159 events it shrinks the
+model toward SAR only, with fewer large losses (protocol tail 5 → 2 events) but fewer gains (25 → 21 events
+improved). The Swedish tile recovers partly (0.30 → 0.46), but the Swedish event worsens in
+every setting.
+
+\begin{table}[H]
+\caption{HAND dropout (pre-registered \#3; $p = 0.5$) minus no dropout, unseen activations, two-way 95\% CIs. Tail: events
+where the HAND model is worse than SAR only by more than 0.02 IoU (draw-averaged), without → with
+dropout. Sen1Floods11-trained models are scored on all 77/79 GEOID-Flood test events.}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Training & Event-mean Δ, flood & Event-mean Δ, all water & Protocol pooled \iouf{} Δ & Tail (flood / protocol) \\
+\midrule
+Sen1Floods11, 11 events (3 seeds) & −0.008 [−0.016, −0.001] & −0.020 [−0.036, −0.009] & −0.027 [−0.060, −0.002] & 7 → 6 / 4 → 6 \\
+GEOID, 20 events (5 draws) & +0.001 [−0.017, +0.019] & −0.017 [−0.042, +0.005] & −0.009 [−0.049, +0.024] & 2 → 4 / 1 → 2 \\
+GEOID, 159 events (3 seeds) & +0.001 [−0.015, +0.017] & −0.013 [−0.033, +0.006] & −0.013 [−0.036, +0.012] & 8 → 4 / 5 → 2 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+With 11 training events dropout removes 0.008 of HAND's 0.032 flood event-mean gain, 0.020 of 0.061 for all
+water and 0.027 of 0.072 under the protocol. With few events the tail does not shrink (11 events) or grows
+(20). At 159 events the summed loss over tail events falls from −0.32 to −0.06, and the event-mean protocol
+gain over SAR only from +0.013 to +0.004. The Swedish tile (EMSR280\_1-0, Sen1Floods11-trained): SAR only
+0.61, HAND 0.30, HAND with dropout 0.46 (3 seeds); the Swedish event, all water: 0.663 → 0.592
+(Sen1Floods11), 0.622 → 0.527 (20 events), 0.688 → 0.552 (159 events). On the nine held-out 2026 events,
+dropout raises the HAND model's protocol \iouf{} with 11 training events (pooled +0.012 \ci{−0.016}{+0.025},
+event-mean +0.007) and 159 (pooled +0.020 \ci{−0.014}{+0.041}, event-mean +0.006), all CIs including zero.
+
+\section*{Where the gain occurs}
+
+\begin{table}[H]
+\caption{HAND gain by pixel stratum (pre-registered \#7, descriptive) for the Sen1Floods11-trained U-Net on GEOID-Flood test (3 seeds; flood: 77
+events, all water: 79). Pooled IoU SAR → SAR + HAND, pooled Δ with two-way 95\% CIs over seeds and the events
+with water in the stratum, and false-alarm rate FP/(FP + TN) in percent (identical in both label modes).
+The IoU and false-alarm columns pool all events; Δ averages per-seed differences over the events with water
+in the stratum, so it need not equal the difference of the IoU columns. Moss and lichen and snow and ice
+(under 5 events, negligible area) are omitted.}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Flooded water only} & \multicolumn{2}{c}{All water} \\
+Stratum & IoU & Δ pooled & False alarm (\%) & IoU & Δ pooled \\
+\midrule
+HAND 0-1 m & 0.475 → 0.514 & +0.040 [+0.004, +0.095] & 5.68 → 5.45 & 0.758 → 0.791 & +0.033 [+0.012, +0.063] \\
+HAND 1-2 m & 0.295 → 0.386 & +0.091 [+0.021, +0.154] & 2.68 → 1.35 & 0.360 → 0.446 & +0.087 [+0.025, +0.149] \\
+HAND 2-5 m & 0.263 → 0.353 & +0.089 [+0.030, +0.154] & 1.58 → 0.65 & 0.311 → 0.380 & +0.069 [+0.019, +0.130] \\
+HAND 5-10 m & 0.200 → 0.276 & +0.061 [+0.012, +0.100] & 0.77 → 0.19 & 0.231 → 0.272 & +0.041 [+0.007, +0.085] \\
+HAND 10-20 m & 0.089 → 0.127 & +0.026 [−0.033, +0.113] & 0.54 → 0.05 & 0.147 → 0.188 & +0.024 [−0.016, +0.078] \\
+HAND $>$20 m & 0.018 → 0.034 & +0.015 [−0.021, +0.083] & 0.62 → 0.02 & 0.033 → 0.049 & +0.014 [−0.022, +0.060] \\
+\midrule
+Slope 0-2\textdegree & 0.454 → 0.517 & +0.063 [+0.018, +0.116] & 4.59 → 3.78 & 0.748 → 0.796 & +0.048 [+0.019, +0.082] \\
+Slope 2-5\textdegree & 0.335 → 0.389 & +0.054 [+0.024, +0.087] & 1.29 → 0.85 & 0.427 → 0.485 & +0.058 [+0.034, +0.084] \\
+Slope 5-10\textdegree & 0.231 → 0.283 & +0.051 [+0.023, +0.071] & 0.76 → 0.43 & 0.346 → 0.402 & +0.056 [+0.030, +0.079] \\
+Slope 10-20\textdegree & 0.144 → 0.197 & +0.052 [+0.028, +0.078] & 0.43 → 0.17 & 0.247 → 0.294 & +0.047 [+0.023, +0.074] \\
+Slope $>$20\textdegree & 0.021 → 0.072 & +0.054 [+0.028, +0.081] & 1.38 → 0.14 & 0.065 → 0.174 & +0.109 [+0.069, +0.147] \\
+\midrule
+tree cover & 0.241 → 0.311 & +0.069 [+0.026, +0.112] & 0.67 → 0.29 & 0.258 → 0.311 & +0.053 [+0.024, +0.083] \\
+shrubland & 0.624 → 0.639 & +0.015 [−0.021, +0.073] & 0.27 → 0.18 & 0.680 → 0.694 & +0.014 [−0.017, +0.063] \\
+grassland & 0.538 → 0.581 & +0.043 [+0.023, +0.063] & 2.26 → 1.59 & 0.545 → 0.587 & +0.042 [+0.023, +0.063] \\
+cropland & 0.491 → 0.589 & +0.099 [+0.019, +0.193] & 2.45 → 1.98 & 0.500 → 0.597 & +0.097 [+0.019, +0.196] \\
+built-up & 0.089 → 0.117 & +0.028 [+0.005, +0.058] & 0.54 → 0.44 & 0.127 → 0.149 & +0.023 [+0.001, +0.048] \\
+bare & 0.088 → 0.118 & +0.031 [+0.019, +0.076] & 31.08 → 22.95 & 0.138 → 0.183 & +0.046 [+0.027, +0.099] \\
+herbaceous wetland & 0.450 → 0.452 & +0.002 [−0.019, +0.022] & 11.86 → 11.64 & 0.584 → 0.589 & +0.006 [−0.012, +0.021] \\
+permanent water & 0.227 → 0.225 & −0.002 [−0.009, +0.005] & 32.35 → 34.21 & 0.933 → 0.957 & +0.024 [+0.009, +0.051] \\
+mangroves (5/7 events) & 0.205 → 0.177 & −0.030 [−0.042, +0.033] & 0.37 → 0.31 & 0.588 → 0.528 & −0.060 [−0.088, −0.038] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Country clusters} (pre-registered \#8, seeds 0--2). Event-mean HAND gain of the Sen1Floods11-trained
+U-Net with the CI resampling events and seeds, then countries (34--35, with all their events) and seeds: flood
++0.032 \ci{+0.018}{+0.050} and \ci{+0.017}{+0.051}; all water +0.061 \ci{+0.040}{+0.087} and
+\ci{+0.039}{+0.089}. ResNet-34: flood +0.022 \ci{+0.006}{+0.039} and \ci{+0.005}{+0.039}; all water +0.036
+\ci{+0.012}{+0.065} and \ci{+0.014}{+0.064}.
+
+\section*{HAND perturbations (mechanism tests)}
+
+\begin{table}[H]
+\caption{Pre-registered HAND perturbations, Sen1Floods11-trained U-Net (3 seeds), all 77/79 GEOID-Flood test
+events: event-mean and pooled Δ with two-way 95\% CIs. Shifts are applied in both image axes; the blur is
+Gaussian with the given $\sigma$.}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Flooded water only} & \multicolumn{2}{c}{All water} \\
+Comparison & Event-mean Δ & Pooled Δ & Event-mean Δ & Pooled Δ \\
+\midrule
+Correct HAND − SAR only & +0.032 [+0.018, +0.050] & +0.074 [+0.037, +0.120] & +0.061 [+0.040, +0.086] & +0.059 [+0.032, +0.089] \\
+Shifted 100 m − SAR only & +0.025 [+0.012, +0.041] & +0.070 [+0.036, +0.113] & +0.031 [+0.012, +0.052] & +0.047 [+0.024, +0.072] \\
+Shifted 500 m − SAR only & +0.003 [−0.011, +0.018] & +0.050 [+0.020, +0.083] & −0.003 [−0.019, +0.013] & +0.014 [−0.013, +0.041] \\
+Blurred 250 m − SAR only & −0.001 [−0.015, +0.014] & +0.030 [+0.003, +0.053] & −0.034 [−0.058, −0.010] & −0.019 [−0.066, +0.021] \\
+Other event's HAND (test) − SAR only & −0.061 [−0.081, −0.041] & −0.033 [−0.086, +0.013] & −0.122 [−0.151, −0.095] & −0.095 [−0.151, −0.040] \\
+Trained with other events' HAND − SAR only & −0.005 [−0.015, +0.006] & −0.014 [−0.037, +0.024] & −0.001 [−0.021, +0.015] & −0.007 [−0.032, +0.021] \\
+\midrule
+Shifted 100 m − correct HAND & −0.007 [−0.014, −0.001] & −0.003 [−0.013, +0.007] & −0.030 [−0.042, −0.019] & −0.012 [−0.023, −0.004] \\
+Shifted 500 m − correct HAND & −0.029 [−0.044, −0.016] & −0.024 [−0.044, −0.008] & −0.063 [−0.085, −0.046] & −0.045 [−0.078, −0.023] \\
+Blurred 250 m − correct HAND & −0.033 [−0.050, −0.020] & −0.044 [−0.100, −0.004] & −0.094 [−0.121, −0.070] & −0.078 [−0.141, −0.033] \\
+Other event's HAND (test) − correct HAND & −0.093 [−0.119, −0.067] & −0.106 [−0.175, −0.048] & −0.182 [−0.220, −0.148] & −0.154 [−0.225, −0.094] \\
+Trained with other events' HAND − correct HAND & −0.037 [−0.053, −0.022] & −0.088 [−0.122, −0.047] & −0.062 [−0.084, −0.042] & −0.066 [−0.104, −0.034] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section*{Same tiles with their event in training or held out}
+
+\begin{table}[H]
+\caption{The 90 tiles of Sen1Floods11's official test split (10 events), scored by the official-split models,
+trained on other tiles of the same events, and by the leave-one-event-out models that held the tile's event
+out (pre-registered \#9; all water, hand labels; 5 seeds in each setting). Per event: IoU pooled over the
+event's test tiles, mean over seeds; gain: SAR + HAND minus SAR only from the same seed. Summary rows:
+two-way 95\% CIs (events shared by both settings, seeds resampled within each).}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrcccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{Event in training (official split)} & \multicolumn{3}{c}{Event held out (LOEO)} \\
+Event & Tiles & SAR & + HAND & Gain & SAR & + HAND & Gain \\
+\midrule
+Ghana & 11 & 0.554 & 0.544 & −0.010 & 0.529 & 0.537 & +0.007 \\
+India & 14 & 0.696 & 0.707 & +0.011 & 0.681 & 0.697 & +0.016 \\
+Mekong & 6 & 0.854 & 0.850 & −0.004 & 0.855 & 0.855 & +0.001 \\
+Nigeria & 4 & 0.885 & 0.881 & −0.005 & 0.887 & 0.887 & +0.000 \\
+Pakistan & 6 & 0.217 & 0.235 & +0.017 & 0.229 & 0.262 & +0.034 \\
+Paraguay & 14 & 0.649 & 0.663 & +0.014 & 0.578 & 0.682 & +0.103 \\
+Somalia & 6 & 0.465 & 0.427 & −0.039 & 0.491 & 0.498 & +0.007 \\
+Spain & 6 & 0.716 & 0.725 & +0.010 & 0.727 & 0.718 & −0.008 \\
+Sri Lanka & 9 & 0.843 & 0.873 & +0.030 & 0.845 & 0.878 & +0.033 \\
+USA & 14 & 0.549 & 0.538 & −0.011 & 0.492 & 0.472 & −0.019 \\
+\midrule
+Event mean & & & & +0.001 [−0.021, +0.019] & & & +0.017 [−0.004, +0.043] \\
+Pooled over the 90 tiles & & & & +0.008 [−0.007, +0.018] & & & +0.024 [−0.007, +0.053] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Held out minus in training: event-mean +0.016 \ci{−0.009}{+0.045} (primary), pooled +0.016
+\ci{−0.013}{+0.046}; the held-out gain is larger on 8 of the 10 events. The hypothesis (a CI above zero) is
+not supported. Paraguay contributes most: with its event held out, the SAR-only model loses 0.07 IoU on its
+tiles and the HAND model none.
+
+\section*{Physics losses and HAND post-masks on the Sen1Floods11 transfer}
+
+\begin{table}[H]
+\caption{Physics losses and HAND post-masks, trained on the 11 Sen1Floods11 events, all 77/79 GEOID-Flood test
+events (pre-registered \#10; losses: 3 seeds, masks: 5 seeds; two-way 95\% CIs). A mask at $t$ sets predicted
+water above $t$ metres HAND to dry (in both images under the protocol); no retraining.}
+\label{tab:transferlossmask}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Comparison & Flood, event-mean Δ & All water, event-mean Δ & Protocol pooled Δ \\
+\midrule
+SAR only + monotonicity loss − SAR only & +0.000 [−0.007, +0.008] & −0.011 [−0.021, −0.003] & −0.003 [−0.018, +0.008] \\
+SAR only + ceiling loss − SAR only & +0.008 [−0.004, +0.024] & +0.006 [−0.011, +0.025] & +0.003 [−0.017, +0.032] \\
+SAR only + monotonicity, 30-m stride, $w{=}1$ − SAR only & +0.002 [−0.004, +0.007] & +0.001 [−0.009, +0.009] & +0.002 [−0.019, +0.020] \\
+SAR only + monotonicity, 30-m stride, $w{=}10$ − SAR only & +0.009 [+0.003, +0.017] & +0.002 [−0.014, +0.014] & +0.008 [−0.001, +0.017] \\
+\midrule
+SAR only + mask 5\,m − SAR only & +0.015 [+0.007, +0.025] & +0.021 [+0.008, +0.037] & +0.010 [+0.002, +0.020] \\
+SAR only + mask 10\,m − SAR only & +0.013 [+0.006, +0.021] & +0.020 [+0.009, +0.035] & +0.010 [+0.005, +0.017] \\
+SAR only + mask 15\,m − SAR only & +0.011 [+0.005, +0.019] & +0.019 [+0.008, +0.033] & +0.008 [+0.004, +0.014] \\
+SAR only + mask 20\,m − SAR only & +0.010 [+0.005, +0.017] & +0.018 [+0.008, +0.031] & +0.007 [+0.003, +0.011] \\
+SAR + HAND + mask 5\,m − SAR + HAND & +0.003 [−0.001, +0.012] & +0.003 [−0.002, +0.012] & −0.003 [−0.007, −0.000] \\
+SAR + HAND + mask 10\,m − SAR + HAND & +0.004 [+0.000, +0.012] & +0.004 [−0.000, +0.013] & +0.000 [−0.001, +0.001] \\
+SAR + HAND + mask 15\,m − SAR + HAND & +0.003 [+0.000, +0.011] & +0.005 [+0.000, +0.014] & +0.000 [−0.000, +0.001] \\
+SAR + HAND + mask 20\,m − SAR + HAND & +0.003 [+0.000, +0.011] & +0.005 [+0.000, +0.013] & +0.000 [+0.000, +0.001] \\
+\midrule
+SAR + HAND − SAR only (Table III)$^b$ & +0.032 [+0.019, +0.048] & +0.063 [+0.044, +0.085] & +0.074 [+0.035, +0.126] \\
+SAR + HAND − (SAR only + mask 5\,m)$^a$ & +0.017 [+0.005, +0.032] & +0.042 [+0.025, +0.062] & +0.064 [+0.025, +0.115] \\
+SAR + HAND − (SAR only + mask 20\,m)$^a$ & +0.023 [+0.010, +0.038] & +0.045 [+0.029, +0.063] & +0.067 [+0.028, +0.119] \\
+\bottomrule
+\end{tabular}}
+\\[2pt]\raggedright\footnotesize $^a$Exploratory (not pre-registered). $^b$Protocol CI from the Table~III report; Section V-B
+quotes the protocol report's, [+0.035, +0.121].
+\end{table}
+
+Unlike in leave-one-event-out, where the 15-m mask changed held-out IoU by less than 0.003, every mask
+improves the SAR-only model on the external events, on 52--71 of the 77/79 events, by removing water
+predicted on high ground, which the HAND input also removes. The input gains 2.2 to 3.6 times as much in
+event-mean IoU and 7.5 to 10.8 times as much under the protocol, and masking the HAND model adds almost
+nothing. Of the losses, only monotonicity at a 30-m stride and weight 10 improves the SAR-only model with a
+CI above zero, in flooded-water IoU (on 53 of 77 events), by about as much as a 20-m mask; the stride-1
+monotonicity loss lowers all-water IoU (on 55 of 79 events).
+
+\section*{TerraMind learning rate}
+
+\begin{table}[H]
+\caption{TerraMind (TM) ± HAND trained on the 11 Sen1Floods11 events at five learning rates (pre-registered
+\#12; 3 seeds; all 77/79 GEOID-Flood test events; two-way 95\% CIs; U-Net: seeds 0--2). Val.: mean
+Sen1Floods11 validation IoU of TM / TM + HAND, which selected $10^{-4}$ (Table~VI). The TM + HAND − TM rows
+at the other rates were pre-registered; the other rows there are exploratory. $5\cdot10^{-5}$ is the rate
+of the earlier draft.}
+\label{tab:fmlr}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Learning rate (val.) & Comparison & Flood, event-mean Δ & All water, event-mean Δ & Protocol pooled Δ \\
+\midrule
+$10^{-5}$ (0.629 / 0.613) & TM + HAND − TM & +0.016 [−0.002, +0.035] & +0.017 [+0.001, +0.038] & +0.016 [−0.003, +0.037] \\
+ & TM − U-Net (SAR only) & −0.029 [−0.055, −0.004] & −0.004 [−0.035, +0.029] & +0.017 [−0.029, +0.065] \\
+ & U-Net + HAND − TM & +0.062 [+0.041, +0.084] & +0.065 [+0.044, +0.086] & +0.056 [+0.028, +0.087] \\
+\midrule
+$2\cdot10^{-5}$ (0.638 / 0.626) & TM + HAND − TM & +0.018 [+0.005, +0.033] & +0.018 [+0.003, +0.038] & +0.018 [−0.005, +0.042] \\
+ & TM − U-Net (SAR only) & −0.010 [−0.032, +0.011] & +0.016 [−0.012, +0.044] & +0.039 [−0.009, +0.098] \\
+ & U-Net + HAND − TM & +0.043 [+0.024, +0.062] & +0.044 [+0.023, +0.068] & +0.033 [+0.008, +0.061] \\
+\midrule
+$5\cdot10^{-5}$ (0.660 / 0.656) & TM + HAND − TM & +0.031 [−0.000, +0.066] & +0.040 [+0.005, +0.080] & +0.026 [−0.010, +0.069] \\
+ & TM − U-Net (SAR only) & −0.013 [−0.046, +0.017] & +0.009 [−0.033, +0.048] & +0.038 [−0.019, +0.098] \\
+ & U-Net + HAND − TM & +0.045 [+0.022, +0.076] & +0.052 [+0.024, +0.087] & +0.034 [+0.004, +0.068] \\
+\midrule
+$10^{-4}$ (0.661 / 0.657) & TM + HAND − TM & +0.057 [+0.027, +0.089] & +0.073 [+0.030, +0.115] & +0.076 [+0.030, +0.125] \\
+ & TM − U-Net (SAR only) & −0.030 [−0.071, +0.014] & −0.015 [−0.070, +0.050] & +0.001 [−0.064, +0.079] \\
+ & U-Net + HAND − TM & +0.062 [+0.027, +0.100] & +0.075 [+0.024, +0.123] & +0.071 [+0.017, +0.126] \\
+\midrule
+$2\cdot10^{-4}$ (0.652 / 0.653) & TM + HAND − TM & +0.029 [+0.013, +0.047] & +0.048 [+0.029, +0.071] & +0.041 [+0.008, +0.079] \\
+ & TM − U-Net (SAR only) & −0.005 [−0.023, +0.013] & +0.008 [−0.011, +0.028] & +0.026 [−0.006, +0.059] \\
+ & U-Net + HAND − TM & +0.037 [+0.021, +0.054] & +0.052 [+0.036, +0.072] & +0.046 [+0.019, +0.081] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The validation IoU barely separates $5\cdot10^{-5}$ and $10^{-4}$, yet TerraMind's HAND gain on the external
+events nearly doubles between them (+0.031 to +0.057); at every rate it is positive and the U-Net with HAND beats TerraMind without
+it with a CI above zero in every measure. TerraMind without HAND never beats the SAR-only U-Net in
+event-mean flood IoU and is worse at $10^{-5}$.
+
+\section*{Learning curve at a fixed number of epochs}
+
+The learning curve fixes the optimizer steps (32,670), so a 10-event subset is passed over 360--1,020 times
+and a 159-event one 30 times. Table~\ref{tab:ep30} retrains the 10-, 20- and 40-event subsets (same 5 draws,
+seed = draw) for 30 epochs, as the 159-event models (pre-registered \#14; descriptive). With 12--34 times
+fewer steps at 10 events their SAR-only IoU is slightly lower, and the flood HAND gain is at least as large
+as with the step budget at every size, with CIs above zero, against −0.001 at 159 events. The larger gains
+with few events are therefore not an artefact of passing over small training sets many times. With unseen
+meaning unseen by train and validation (37/38 events), the event-mean gains change by at most 0.002 and the
+pooled ones by at most 0.006, and no CI changes side of zero.
+
+\begin{table}[H]
+\caption{HAND gain with a fixed step budget (Table~VIII; all water: text after Table~S5)
+and with 30 epochs (pre-registered \#14), GEOID-Flood training, unseen activations (38 flood / 39 all-water
+events), 5 draws; event-mean IoU SAR → + HAND and Δ with two-way 95\% CIs; pooled Δ at 30 epochs.}
+\label{tab:ep30}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{Fixed steps (32,670)} & \multicolumn{3}{c}{30 epochs} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}
+Labels & Events & IoU & Δ & IoU & Δ & Pooled Δ \\
+\midrule
+Flood & 10 & 0.351 → 0.364 & +0.013 [−0.002, +0.028] & 0.335 → 0.359 & +0.024 [+0.003, +0.043] & +0.071 [+0.025, +0.121] \\
+ & 20 & 0.335 → 0.367 & +0.032 [+0.004, +0.065] & 0.330 → 0.365 & +0.034 [+0.011, +0.063] & +0.057 [+0.024, +0.097] \\
+ & 40 & 0.365 → 0.381 & +0.016 [−0.004, +0.038] & 0.352 → 0.375 & +0.023 [+0.002, +0.046] & +0.053 [+0.013, +0.104] \\
+ & 159 & \multicolumn{2}{c}{(30 epochs)} & 0.381 → 0.380 & −0.001 [−0.019, +0.016] & +0.011 [−0.017, +0.037] \\
+\midrule
+All water & 10 & 0.576 → 0.627 & +0.050 [+0.021, +0.092] & 0.566 → 0.608 & +0.042 [+0.014, +0.071] & +0.055 [+0.021, +0.095] \\
+ & 20 & 0.543 → 0.616 & +0.072 [+0.026, +0.124] & 0.554 → 0.616 & +0.062 [+0.030, +0.098] & +0.056 [+0.022, +0.101] \\
+ & 40 & 0.601 → 0.645 & +0.044 [+0.015, +0.076] & 0.578 → 0.632 & +0.054 [+0.023, +0.087] & +0.053 [+0.013, +0.101] \\
+ & 159 & \multicolumn{2}{c}{(30 epochs)} & 0.625 → 0.648 & +0.023 [+0.004, +0.045] & +0.050 [+0.003, +0.118] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section*{Unseen by training and validation}
+
+GEOID-Flood-trained models select their checkpoint on GEOID-Flood's validation split, and 15 test activations also
+have AoIs there; only EMSR586 has none in training. Table~\ref{tab:trainvalid} repeats the GEOID-Flood-trained
+results with ``unseen'' meaning absent from training and validation (37 flood / 38 all-water events) next to the
+reported definition (absent from training; 38/39). Over every comparison in the paper's report set, event-mean
+differences change by at most 0.002 and pooled differences by at most 0.006; the only CIs that change side of
+zero already had a bound within 0.001 of it (pre-registered \#11; \texttt{reports/paper\_trainvalid}).
+
+\begin{table}[H]
+\caption{HAND gain (or the stated difference) on unseen activations under the two definitions of unseen (pre-registered \#11)
+(GEOID-Flood training; two-way 95\% CIs over draws or seeds and test events; event counts flooded/all water).}
+\label{tab:trainvalid}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Result & Unseen by train (38/39) & Unseen by train and validation (37/38) \\
+\midrule
+159 events (Table~VII), flooded, event-mean & −0.001 [−0.019, +0.016] & −0.001 [−0.019, +0.018] \\
+159 events, all water, event-mean & +0.023 [+0.004, +0.045] & +0.024 [+0.004, +0.045] \\
+159 events, flooded, pooled & +0.011 [−0.017, +0.037] & +0.012 [−0.018, +0.040] \\
+159 events, protocol pooled & +0.021 [−0.001, +0.043] & +0.022 [−0.001, +0.046] \\
+\midrule
+10 events, flooded, event-mean & +0.013 [−0.002, +0.028] & +0.014 [−0.001, +0.030] \\
+20 events, flooded, event-mean & +0.032 [+0.004, +0.065] & +0.033 [+0.004, +0.066] \\
+40 events, flooded, event-mean & +0.016 [−0.004, +0.038] & +0.017 [−0.004, +0.038] \\
+80 events, flooded, event-mean & +0.002 [−0.008, +0.012] & +0.002 [−0.008, +0.013] \\
+\midrule
+20 events, protocol pooled & +0.066 [+0.019, +0.111] & +0.070 [+0.021, +0.115] \\
+20 events, change detection, protocol pooled & +0.024 [−0.037, +0.085] & +0.024 [−0.037, +0.090] \\
+159 events, change detection, protocol pooled & +0.029 [−0.011, +0.057] & +0.030 [−0.009, +0.059] \\
+20 events, TerraMind, protocol pooled & +0.040 [+0.011, +0.070] & +0.042 [+0.012, +0.070] \\
+20 events, HAND vs DEM + slope, flooded & +0.011 [−0.005, +0.032] & +0.011 [−0.005, +0.033] \\
+159 events, JRC vs SAR only, flooded & −0.054 [−0.089, −0.024] & −0.055 [−0.091, −0.024] \\
+\midrule
+Relief gate minus no gate, 20 events, protocol & −0.016 [−0.047, +0.001] & −0.017 [−0.049, +0.001] \\
+Relief gate, 159 events, protocol & −0.003 [−0.007, +0.001] & −0.003 [−0.008, +0.001] \\
+HAND dropout minus HAND, 20 events, flooded & +0.001 [−0.017, +0.019] & +0.001 [−0.018, +0.019] \\
+HAND dropout, 159 events, flooded & +0.001 [−0.015, +0.017] & +0.001 [−0.015, +0.019] \\
+Confirmation test (\#1), contrast & +0.0025 [−0.007, +0.013], $p = 0.37$ & +0.0025 [−0.008, +0.013], $p = 0.37$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section*{Do the reference labels encode a HAND mask?}
+
+The Global Flood Monitoring product excludes pixels with HAND of 10\,m or more, a mask that goes back to
+Twele et al.~\cite{gfm2025pdd,twele2016sentinel1}. If the reference labels had been made with such an
+exclusion, a model given HAND could gain by reproducing it. That product computes HAND from SRTM-based
+HydroSHEDS~\cite{gfm2025pdd}, so its mask would appear in our GLO-30 HAND as a soft rather than a sharp
+cut-off; the share of events with labelled water above a threshold, below, does not depend on sharpness.
+The product also removes flood objects whose HAND distribution is implausible relative to their
+surroundings~\cite{gfm2025pdd}; a check for cut-offs cannot rule out filtering of that kind. GEOID-Flood test labels are CEMS rapid-mapping
+delineations, whose documentation describes semi-automatic classification and photo-interpretation and no
+terrain mask~\cite{joubertboitat2020cemsrm}; Sen1Floods11's hand labels were drawn from Sentinel-1 and
+Sentinel-2 imagery alone~\cite{bonafilia2020sen1floods11}. Table~\ref{tab:labelhand} checks the labels
+directly (pre-registered \#13, descriptive). A cut-off is flagged when an event has at least 1,000
+labelled-water pixels within 1\,m below a threshold, at least 1,000 valid pixels within 1\,m above it, and no
+labelled water there; no event in either dataset is flagged at any threshold. Of the 72 flood events with at
+least 1\% of their area above 15\,m HAND, 56 have labelled flood water there. The 99th percentile of
+labelled-water HAND has a median over events of 6.5\,m (flooded water; range 0.2--87.5\,m), 6.0\,m (all
+water; 0.2--40.2\,m) and 5.0\,m (Sen1Floods11; 1.2--10.2\,m). GEOID-Flood labels thus put more water at high
+HAND than Sen1Floods11's hand labels do, not less.
+
+\begin{table}[H]
+\caption{Labelled water above HAND thresholds, per event. Events: events with at least 1\% of their valid
+area above the threshold; none above: of these, events with no labelled water above it; median share: median
+over all events of the share of labelled water above the threshold; cut-offs: see text.}
+\label{tab:labelhand}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{GEOID-Flood, flooded (77 events)} & \multicolumn{3}{c}{GEOID-Flood, all water (79)} &
+ \multicolumn{3}{c}{Sen1Floods11, hand labels (11)} \\
+HAND & Events / none above & Median share & Cut-offs & Events / none above & Median share & Cut-offs &
+Events / none above & Median share & Cut-offs \\
+\midrule
+5\,m & 77 / 3 & 1.51\% & 0 & 79 / 1 & 1.24\% & 0 & 11 / 0 & 0.93\% & 0 \\
+10\,m & 73 / 12 & 0.28\% & 0 & 75 / 5 & 0.23\% & 0 & 10 / 0 & 0.05\% & 0 \\
+15\,m & 72 / 16 & 0.15\% & 0 & 74 / 11 & 0.09\% & 0 & 10 / 2 & 0.01\% & 0 \\
+20\,m & 71 / 21 & 0.05\% & 0 & 72 / 16 & 0.06\% & 0 & 10 / 2 & 0.01\% & 0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section*{Change detection with the pre-event image}
+
+GEOID-Flood provides a pre-event Sentinel-1 image for every tile, so a model can be given both images at
+once. Operationally, Sentinel-1's routine acquisitions usually supply a recent pre-event image of the same
+orbit, but seasonal changes in vegetation and soil moisture between the two dates add their own errors. We train the same U-Net on [VV, VH, VV\textsubscript{pre}, VH\textsubscript{pre}] (± HAND) to predict
+flooded water directly, with permanent water and background as negatives, i.e., GEOID-Flood's flood class.
+All 8,712 training tiles have a pre-event image; requiring both images removes 0.8\% of valid pixels. It
+is scored on exactly the tiles and pixels of the protocol-matched single-image numbers, so the rows of
+Table~\ref{tab:cd} are directly comparable.
+
+\begin{table}[H]
+\caption{HAND gain with and without the pre-event image (unseen activations; pooled \iouf{} under the
+GEOID-Flood protocol, mean over draws/seeds; Δ from confusion counts averaged over draws/seeds, two-way
+95\% CI; last column event-mean Δ).}
+\label{tab:cd}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Events & SAR & + HAND & Δ pooled (95\% CI) & Δ ev. \\
+\midrule
+Single image, differenced & 20 & 0.382 & 0.448 & +0.066 [+0.019, +0.111] & +0.036 \\
+Change detection & 20 & 0.404 & 0.426 & +0.024 [−0.037, +0.085] & +0.000 \\
+Single image, differenced & 159 & 0.475 & 0.496 & +0.021 [−0.001, +0.043] & +0.013 \\
+Change detection & 159 & 0.463 & 0.491 & +0.029 [−0.011, +0.057] & +0.005 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+A trained change model is no better than differencing two single-image maps (without HAND: −0.014 at 159
+events, +0.020 at 20, CIs including zero), but it is much less sensitive to
+which 20 events it is trained on (standard deviation over draws 0.041 vs.\ 0.090). With the pre-event
+image, HAND matters less at 20 events (+0.024 vs.\ +0.066, no longer significant) and about as much at 159
+(+0.029 vs.\ +0.021); the event-mean gains are near zero. Plausibly the pre-event image supplies part of what
+HAND supplies with few training events: which dark, smooth surfaces were already there before the flood.
+
+\section*{Pre-registration record}
+
+\begin{table}[H]
+\caption{Pre-registered analyses: when each plan was committed (git commit time, UTC$-$5) and where. Plans,
+deviations and outcomes are in the repository's \texttt{PREREGISTRATIONS.md}.}
+\label{tab:prereg}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}rllll@{}}
+\toprule
+\# & Analysis & Paper & Fixed & Commit \\
+\midrule
+1 & HAND gain vs.\ training events at 500 tiles (confirmation test) & V-F & 2026-11-12 07:48 & c5616fa \\
+2 & Relief gate & VI-D & 2026-11-21 11:03 & 8b9a359 \\
+3 & HAND dropout & VI-D & 2026-11-21 11:37 & 6eb1e69, b08389c \\
+4 & Terrain ablation on the Sen1Floods11 transfer & V-C & 2026-11-21 21:29 & 58cc5ad \\
+5 & TerraMind on the Sen1Floods11 transfer & V-E & 2026-11-21 21:31 & 6f7aacf \\
+6--8 & HAND perturbations; errors by stratum; country-cluster bootstrap & V-B, V-D & 2026-11-22 21:52 & 106706e \\
+9--15 & Same tiles in/out of training; losses and masks on the transfer; split overlap; TerraMind
+learning rate; label check; fixed-epoch learning curve; five seeds & III, V-A, V-B, V-E, V-F, VI-E; S & 2026-11-23 20:01 & 014c1af \\
+\bottomrule
+\end{tabular}}
+\\[2pt]\raggedright\footnotesize All commits are in the development history, which is available from the authors on request.
+\end{table}
+
+\section*{Held-out 2026 floods, models trained on Sen1Floods11}
+
+Pre-registered analyses \#4 and \#5 scored the Sen1Floods11-trained models on GEOID-Flood's nine
+temporally disjoint 2026 events as well as on the test set. Under the GEOID-Flood protocol none of the
+registered differences is resolved on these nine events (Table~\ref{tab:heldout_s1}); the post-event map's
+all-water HAND gain is +0.026 \ci{+0.010}{+0.052} (5 seeds, pooled).
+
+\begin{table}[H]
+\caption{Models trained on the 11 Sen1Floods11 events, scored on the nine held-out 2026 GEOID-Flood events
+under the protocol: event-mean \iouf{} differences with two-way 95\% CIs over seeds and events, and events
+improved. Rows 2--9 are the registered comparisons (3 seeds; TerraMind at the registered learning rate
+$5\cdot10^{-5}$); row 1 uses all five seeds of the headline.}
+\label{tab:heldout_s1}
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Comparison & Seeds & Event-mean Δ (95\% CI) & Improved \\
+\midrule
+SAR + HAND − SAR only & 5 & +0.007 [−0.017, +0.024] & 7/9 \\
+SAR + HAND − SAR only & 3 & +0.010 [−0.006, +0.024] & 6/9 \\
+DEM + slope − SAR only & 3 & +0.007 [−0.011, +0.026] & 5/9 \\
+SAR + HAND − DEM + slope & 3 & +0.003 [−0.025, +0.025] & 5/9 \\
+HAND, DEM, slope − SAR only & 3 & +0.012 [−0.001, +0.023] & 7/9 \\
+HAND, DEM, slope − SAR + HAND & 3 & +0.002 [−0.009, +0.019] & 4/9 \\
+TM + HAND − TM & 3 & +0.014 [−0.015, +0.053] & 5/9 \\
+TM − SAR only & 3 & −0.017 [−0.067, +0.028] & 1/9 \\
+SAR + HAND − TM & 3 & +0.027 [−0.028, +0.085] & 7/9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Additional checks}
+
+Exploratory analyses of existing outputs, all on the Sen1Floods11-trained models unless stated (Table~\ref{tab:review_checks}). \emph{Label timing:} GEOID-Flood's
+tile catalog gives the time of the imagery each CEMS delineation was drawn from; the input Sentinel-1 file
+names give the scene's acquisition time; activations are grouped by the median absolute gap over their test
+tiles (27 under an hour, i.e., labels drawn from the input acquisition). \emph{Same events:} both endpoints
+scored on the activations absent from GEOID-Flood train (CIs from a separate bootstrap; Table~VII's differ in
+the third decimal). \emph{Family \#10:} the 16 comparisons of registered analysis \#10, two-sided Wilcoxon
+signed-rank tests over events on seed-averaged gains, Holm-adjusted; the ceiling loss passes this test
+although its two-way bootstrap CI includes zero (Table~S11), because the test ignores seed variance.
+\emph{Learning curve:} each draw's gain as one observation, $t$ with 4 degrees of freedom. \emph{DEM centring:} the DEM models (trained relative to each 5.12-km chip's median) re-scored
+with the DEM centred on 512-pixel windows of the 10.24-km test tiles (\texttt{eval\_external.py --dem-window 512}).
+
+\begin{table}[H]
+\caption{Additional checks (exploratory). Gains are event-mean IoU differences.}
+\label{tab:review_checks}
+\centering
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Comparison & Gain (95\% CI) & Improved / $p_\mathrm{Holm}$ / draw range \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Gap between the CEMS delineation and the input scene} (5 seeds, two-way CIs)} \\
+$<$ 1\,h, flood & +0.050 [+0.019, +0.086] & 21/27 \\
+1--24\,h, flood & +0.028 [+0.009, +0.056] & 20/26 \\
+$\ge$ 24\,h, flood & +0.017 [+0.002, +0.034] & 16/24 \\
+$<$ 1\,h, all water & +0.062 [+0.036, +0.091] & 24/27 \\
+1--24\,h, all water & +0.051 [+0.021, +0.090] & 23/27 \\
+$\ge$ 24\,h, all water & +0.077 [+0.043, +0.115] & 21/25 \\
+Spearman $\rho$(gap, gain), flood & −0.20 ($p$ = 0.08) & 77 \\
+Spearman $\rho$(gap, gain), all water & −0.03 ($p$ = 0.80) & 79 \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Same 38/39 unseen activations, by training data} (two-way CIs)} \\
+Sen1Floods11, 11 events, flood & +0.034 [+0.017, +0.054] & 29/38 \\
+GEOID-Flood, 159 events, flood & −0.001 [−0.018, +0.016] & 15/38 \\
+Sen1Floods11, 11 events, all water & +0.068 [+0.042, +0.098] & 32/39 \\
+GEOID-Flood, 159 events, all water & +0.023 [+0.004, +0.045] & 28/39 \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Family \#10: Holm-adjusted Wilcoxon $p$ over events (seeds averaged)}} \\
+monotonicity, stride 1, flood & +0.000 & 0.98 \\
+ceiling, flood & +0.008 & 0.011 \\
+monotonicity, 30\,m, w 1, flood & +0.002 & 0.98 \\
+monotonicity, 30\,m, w 10, flood & +0.009 & $<$0.001 \\
+mask 5\,m, flood & +0.015 & $<$0.001 \\
+mask 10\,m, flood & +0.013 & $<$0.001 \\
+mask 15\,m, flood & +0.011 & $<$0.001 \\
+mask 20\,m, flood & +0.010 & $<$0.001 \\
+monotonicity, stride 1, all water & −0.011 & $<$0.001 \\
+ceiling, all water & +0.006 & 0.98 \\
+monotonicity, 30\,m, w 1, all water & +0.001 & 0.98 \\
+monotonicity, 30\,m, w 10, all water & +0.002 & 0.18 \\
+mask 5\,m, all water & +0.021 & 0.001 \\
+mask 10\,m, all water & +0.020 & $<$0.001 \\
+mask 15\,m, all water & +0.019 & $<$0.001 \\
+mask 20\,m, all water & +0.018 & $<$0.001 \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Learning curve: $t$-interval over the 5 draws} (flood, unseen activations)} \\
+10 events & +0.013 [+0.001, +0.025] & +0.002 to +0.023 \\
+20 events & +0.032 [−0.009, +0.073] & −0.008 to +0.069 \\
+40 events & +0.016 [−0.010, +0.042] & −0.005 to +0.039 \\
+80 events & +0.002 [−0.001, +0.005] & −0.001 to +0.006 \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{DEM centred on 512-pixel windows at test time} (3 seeds, two-way CIs)} \\
+DEM + slope − SAR only, flood & +0.017 [−0.000, +0.034] & 45/77 \\
+SAR + HAND − DEM + slope, flood & +0.015 [−0.001, +0.035] & 49/77 \\
+HAND, DEM, slope − SAR only, flood & +0.035 [+0.018, +0.055] & 53/77 \\
+HAND, DEM, slope − SAR + HAND, flood & +0.002 [−0.006, +0.013] & 34/77 \\
+DEM + slope − SAR only, all water & +0.027 [−0.003, +0.056] & 60/79 \\
+SAR + HAND − DEM + slope, all water & +0.033 [+0.002, +0.076] & 63/79 \\
+HAND, DEM, slope − SAR only, all water & +0.061 [+0.038, +0.089] & 67/79 \\
+HAND, DEM, slope − SAR + HAND, all water & +0.001 [−0.009, +0.012] & 43/79 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section*{Additional figures}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_gain_vs_terrain.pdf}
+\caption{Per-event HAND gain (mean over 5 seeds) of the Sen1Floods11-trained U-Net on GEOID-Flood test events against the
+event's median slope, for all water (left, 79 events) and flooded water only (right, 77 events). The
+all-water gain grows with terrain variation.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_backbones.pdf}
+\caption{HAND gain under the GEOID-Flood protocol (pooled \iouf{}, two-way 95\% CIs) for the single-image
+U-Net, the change-detection U-Net and TerraMind, trained on 20 or 159 GEOID-Flood events; unseen test
+activations (left) and held-out 2026 events (right).}
+\end{figure}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,77 @@
+\section{Data}
+\label{sec:data}
+
+\begin{table}[t]
+\caption{Datasets}
+\label{tab:data}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.17\columnwidth}p{0.33\columnwidth}p{0.40\columnwidth}@{}}
+\toprule
+ & Sen1Floods11 (hand-labelled) & GEOID-Flood v1.0 \\
+\midrule
+Events & 11 & 159 train / 35 val / 82 test (80 used) / 9 held-out (2026) \\
+Tiles & 446 chips, $512^2$ at 10 m & $1024^2$ UTM tiles at 10 m; 8,712 train, 2,635 test \\
+SAR & S1 GRD VV/VH (dB) & post-event S1 GRD (linear $\sigma^0$ to dB); pre-event image per tile \\
+Labels & water / not water & background / permanent water / flooded water \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:data} summarizes the two datasets (S1 GRD: Sentinel-1 ground-range-detected backscatter). We resample the Copernicus GLO-30
+DEM~\cite{glo30dem} and ASF GLO-30 HAND~\cite{asfhand} bilinearly onto each tile's 10-m grid
+and derive slope from the DEM; ESA WorldCover 2021~\cite{zanaga2022worldcover} only describes
+events.
+
+\subsection{Label modes}
+GEOID-Flood separates permanent from flooded water, and the two are different tasks. We report three
+scores. \emph{All water} (permanent plus flooded, the Sen1Floods11 convention that the
+Sen1Floods11-trained models were trained to predict) measures water detection in a single post-event image.
+\emph{Flooded water only} scores the same prediction against the flood class, with permanent-water pixels
+left out of scoring so that a model trained to find all water is not penalized for finding rivers and lakes;
+it measures how well newly inundated water is delineated. GEOID-Flood's own \emph{protocol}
+(Section~\ref{sec:protocol}) differences a pre- and a post-event prediction and counts permanent water as
+non-flood; it is the closest of the three to an operational flood-extent product. A terrain gain on all water
+alone would mean better water detection, not better flood mapping, so we report flooded-only and all-water
+scores throughout and the protocol for the main comparisons.
+
+\begin{table}[t]
+\caption{GEOID-Flood test events used}
+\label{tab:events}
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Step & Events \\
+\midrule
+Test activations in the release & 82 \\
+\quad $-$ EMSR388 (the Sen1Floods11 Spain flood) & 81 \\
+\quad $-$ EMSR853 (pre-event image only) & 80 \\
+Containing water (all-water scores) & 79 \\
+Containing flood (flood-only and protocol scores) & 77 \\
+\quad of which activation absent from GEOID-Flood train & 38 (39 with water) \\
+\quad of which activation also in GEOID-Flood train & 39 (40 with water) \\
+Held-out 2026 set (temporally disjoint) & 9 \\
+\bottomrule
+\end{tabular}
+\\[2pt]\raggedright\footnotesize Sen1Floods11-trained models are scored on all 77/79 events; GEOID-trained
+models on the 38/39 unseen activations (Section~\ref{sec:unseen}).
+\end{table}
+
+\subsection{Overlap and cleaning}
+Table~\ref{tab:events} shows how the test events are selected. Of the 9,192 training tiles in the catalog, 254 are flagged invalid or are more than 95\%
+nodata (which removes two events entirely, leaving 159 of 161), and 226 of the remaining 8,938 have no
+post-event image or no label in the release, leaving 8,712. Sen1Floods11's Sri Lanka (EMSR205) and
+Nigeria (EMSR314) events are in GEOID-Flood train; GEOID-trained models are tested on Sen1Floods11
+without them or Spain.
+
+\subsection{Unseen activations}
+\label{sec:unseen}
+Each test event is one CEMS activation, identified by its EMSR code. GEOID-Flood splits by area of
+interest (AoI), not by activation: 41 of the 80 test activations also have AoIs in the
+training split, and 15 in validation (all but EMSR586 also in training); no test tile has the footprint of
+a training or validation tile. For GEOID-trained models we therefore report results on the 38 flood (39
+all-water) test events whose activation does not appear in GEOID-Flood train (``unseen activations'').
+These models select checkpoints on the validation split, so we repeat every such result on the 37/38 events
+absent from training and validation (Table~S14); no conclusion changes. The Sen1Floods11-trained models use no
+GEOID-Flood data, so all 77/79 test events are unseen for them.

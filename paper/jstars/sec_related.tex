@@ -1,0 +1,42 @@
+\section{Related Work}
+
+\subsection{Benchmarks and evaluation splits}
+Sen1Floods11~\cite{bonafilia2020sen1floods11}, the standard benchmark for Sentinel-1 flood segmentation,
+has hand-labelled chips from 11 flood events; its official split draws test tiles from the training events,
+and its single Bolivia event is the customary out-of-distribution test. Larger benchmarks built from
+Copernicus emergency activations, MMFlood~\cite{montello2022mmflood}, Kuro Siwo~\cite{bountos2024kurosiwo}
+and GEOID-Flood~\cite{geoidflood}, test on whole activations or areas held out from training; GEOID-Flood
+adds a later, temporally disjoint test set and compares ImageNet and geospatial foundation-model encoders,
+but does not vary the number of training events or test HAND; its own DEM test, with a frozen foundation
+model on pre-event water bodies, found no clear effect. WorldFloods~\cite{mateogarcia2021worldfloods}
+holds out events for optical imagery.
+
+\subsection{Terrain as an input}
+Operational SAR flood services, built on the thresholding and change-detection methods compared by Landuyt
+\emph{et al.}~\cite{landuyt2019flood}, use terrain mainly to clean up maps: HAND-based exclusion masks remove
+false alarms on high ground~\cite{twele2016sentinel1,chow2016hand,gfm2025pdd}, and such rule-based chains are
+the reference that convolutional networks for Sentinel-1 are benchmarked against~\cite{bereczky2022sentinel1}.
+In deep models, elevation is the usual terrain input, with mixed results. A DEM helped when whole Sen1Floods11 countries
+were held out~\cite{konapala2021exploring}, gave modest or negligible gains on the MMFlood and Kuro Siwo test
+events~\cite{montello2022mmflood,bountos2024kurosiwo}, and slightly hurt on Sen1Floods11's official split when it
+replaced a polarization-ratio channel, though fusing it with permanent water in a second stream
+helped~\cite{yadav2022attentive}; slope has been tested as an input for Sentinel-1 water
+segmentation~\cite{wieland2024s1s2water}. HAND, which encodes drainage directly, appears in fewer works: as one of
+several physically informed inputs to a multi-sensor network~\cite{msfloodnet}, as a hard gate in a
+training-free change-detection pipeline~\cite{altis}, among DEM-derived inputs tested on a few held-out
+regions~\cite{gebre2026physics}, and in an unreviewed single-seed leave-one-event-out screen on Sen1Floods11
+that found no reliable gain~\cite{pranav2026loeo}. Most rest on a single run or on the best configuration per
+architecture, without uncertainty over events.
+
+\subsection{Physics-guided learning and cross-event generalization}
+Physics-guided flood models add hydrodynamic constraints as losses, such as shallow-water
+residuals~\cite{gebre2026physics}; ours are simpler output constraints on HAND. Studies of generalization to
+new events trace errors to land cover, flood type and disagreement between reference products, with terrain
+used only as a post-hoc slope mask~\cite{kolluru2026landcover} (with Prithvi-EO-2.0~\cite{szwarcman2024prithvi}),
+or hold out events in turn without terrain~\cite{chandrasiri2026}.
+
+\subsection{Gap}
+HAND is thus established in operational SAR flood mapping as a post-classification mask, but as an input to
+deep models it has been tested only narrowly. No study we found (a) tests HAND on many external flood events with paired event-level statistics; (b)
+tests whether a terrain gain needs correctly located terrain; (c) compares terrain as input, loss and mask on
+held-out events; or (d) relates terrain's value to the number of training events.
